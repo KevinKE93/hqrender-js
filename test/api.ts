@@ -1,5 +1,18 @@
 import { createStudio, type Scene } from '@kevinke93/hqrender-js';
 import { decodeScene, encodeScene } from '@kevinke93/hqrender-js/codec';
+import { decodeGLB } from '@kevinke93/hqrender-js/glb';
+
+async function load(canvas: HTMLCanvasElement, data: ArrayBuffer) {
+  const model = await decodeGLB(data);
+  const studio = createStudio(canvas, { camera: model.camera });
+  try {
+    studio.setScene(model.scene);
+    return { warnings: model.warnings, stats: studio.render() };
+  } finally {
+    studio.dispose();
+    model.dispose();
+  }
+}
 
 async function example(canvas: HTMLCanvasElement, scene: Scene) {
   const renderer = createStudio(canvas, { samples: 4, lighting: { background: 'transparent' } });

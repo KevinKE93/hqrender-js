@@ -1,16 +1,16 @@
 # HQRender.js
 
-**High Quality Render for JavaScript.** A compact WebGL 2 SDK for real-time 3D graphics. Light a product, animate a game asset or place a 3D object over a web page. Your application owns the canvas, input, layout and render loop.
+**High-quality 3D rendering for JavaScript.** A compact, dependency-free WebGL 2 SDK. Light a product, animate a game asset or place a 3D object over a web page. Your application owns the canvas, input, layout and render loop.
 
-[Download the offline lab](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.2/hqrender.html) · [WatchLab online](https://watchlab.laoke.ai/) · [中文](README.zh-CN.md) · [API](docs/API.md) · [Roadmap](ROADMAP.md)
+[Install the SDK](#use-the-sdk) · [Download the offline lab](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.2/hqrender.html) · [WatchLab online](https://watchlab.laoke.ai/) · [中文](README.zh-CN.md) · [API](docs/API.md) · [Roadmap](ROADMAP.md)
 
 ![Interactive lens with studio lighting, metal controls and an assembly slider](docs/lab.png)
 
-**Alpha 0.1.0-alpha.2** · MIT · ES modules with TypeScript declarations · No runtime dependencies
+**0.1.0-alpha.2** · MIT · ES modules with TypeScript declarations · No runtime dependencies
 
 ## Try it
 
-Download [hqrender.html](demo/hqrender.html) and open it locally in a WebGL 2 browser. Switch scenes, drag to orbit and use the slider to separate parts. Change a finish, move the light, enable transparency or export a 3840 × 2160 PNG. Expand **View live SDK parameters** for the code corresponding to the current controls.
+Download [hqrender.html](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.2/hqrender.html) and open it locally in a WebGL 2 browser. Choose **Open GLB** to render a self-contained static model on your device. No file is uploaded. Switch scenes, drag to orbit and use the slider to separate parts. Change a finish, move the light, enable transparency or export a 3840 × 2160 PNG. Expand **View live SDK parameters** for the code corresponding to the current controls.
 
 | Sample | Technique |
 | --- | --- |
@@ -19,11 +19,38 @@ Download [hqrender.html](demo/hqrender.html) and open it locally in a WebGL 2 br
 | [Ribbon](examples/sculpture.js) | Sculptural geometry for a responsive website hero |
 | [WatchLab](https://watchlab.laoke.ai/) | The independently hosted watch experiment that inspired HQRender.js. Its assets and deployment are separate from this repository. |
 
-The first three share [one host application](examples/lab.js). The SDK does not load the examples or install UI, gesture handlers or an animation scheduler.
+The first three share [one render lab](examples/lab.js). The SDK does not load the examples or install UI, gesture handlers or an animation scheduler.
+
+### Bring your own UI
+
+[Download the integration examples](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.2/integrations.html) · [Read the host code](examples/hosts/hosts.js)
+
+Change a product finish to trigger a single redraw, run a die in the host game loop, and drive a transparent canvas from page scroll. Each canvas suspends work off screen.
+
+![Storefront, game and scroll integration examples](docs/integrations.png)
 
 ## Use the SDK
 
-Clone this repository. The alpha is distributed through GitHub. Import `src/index.js` directly, or install a local checkout into a bundler project with `npm install ../hqrender-js`. No registry release is required.
+Install the SDK from the GitHub release in a JavaScript project with a bundler. The package is not published on the npm registry.
+
+```sh
+npm install https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.2/kevinke93-hqrender-js-0.1.0-alpha.2.tgz
+```
+
+```js
+import { createStudio } from '@kevinke93/hqrender-js';
+import { decodeGLB } from '@kevinke93/hqrender-js/glb';
+
+const asset = await decodeGLB(await file.arrayBuffer());
+const view = createStudio(canvas, { camera: asset.camera });
+view.setScene(asset.scene);
+view.render();
+// On unmount, call view.dispose() and then asset.dispose().
+```
+
+Here `canvas` is a sized HTML canvas and `file` is a local GLB File. See [GLB import](docs/GLB.md) for supported features, warnings and error recovery.
+
+### Run the lens example from source
 
 This example runs from the repository root on an HTTP development server. The canvas has a CSS size independent of its drawing buffer.
 
@@ -60,7 +87,7 @@ For your own models, provide indexed triangle meshes with typed arrays. The [API
 - Optional [geometry codec](src/codec.js) with quantized positions and normals, exact UVs and indices, and native gzip streams.
 - An original sample lens with 153,356 triangles. Its geometry buffers take 5,047,176 bytes before packing and about 265 kB after packing. Geometry varies by model. This comparison excludes external textures, sound and animation code.
 
-The alpha targets rigid meshes. It has no built-in GLB loader, skinning, physics, ray tracing or physically accurate refraction. Use it for visual presentation. Validate on the browsers and devices you plan to support.
+The optional [GLB reader](docs/GLB.md) loads static triangles, node transforms and embedded PNG/JPEG base colour maps. Animation clips are ignored with a warning. Skinning, physics, ray tracing and accurate refraction are outside this alpha. Use it for visual presentation. Validate on the browsers and devices you plan to support.
 
 ## Develop
 
@@ -74,6 +101,9 @@ npm run build:demo
 # Install Playwright Chromium if your platform needs it.
 # npx playwright install chromium
 npm run test:browser
+# Optional cross-engine regression
+npx playwright install firefox webkit
+npm run test:engines
 npm run measure
 ```
 

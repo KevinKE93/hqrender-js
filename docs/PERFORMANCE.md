@@ -12,6 +12,7 @@ The reference run used Node.js 26 on Windows. The measurement script minifies ea
 | --- | ---: |
 | Renderer, minified and gzip-compressed | about 7.4 kB |
 | Optional codec, minified and gzip-compressed | about 2.7 kB |
+| Optional GLB module, minified and gzip-compressed | about 5.1 kB |
 | Lens, visible triangles | 153,356 |
 | Lens, source typed arrays | 5,047,176 bytes |
 | Lens, SGL including material and part metadata | about 265 kB |
@@ -27,4 +28,6 @@ The measurement command times a single encode, the first decode and the median o
 
 The browser test packs and restores the lens, submits 49 geometry draws and a composite pass, and animates the camera at 1920 × 1080 with contact shading. The harness requests up to four samples and reports the actual count. It discards 20 warm-up frames and reports the median and 95th percentile of 60 requestAnimationFrame intervals.
 
-These are browser scheduling intervals. They include display pacing and cannot be interpreted as isolated GPU time or guaranteed FPS. The 4K check is a separate PNG export at 3840 × 2160. It does not establish 4K animation performance. Verification on Safari, mobile browsers and integrated GPUs is still planned.
+These are browser scheduling intervals. They include display pacing and cannot be interpreted as isolated GPU time or guaranteed FPS. The 4K check is a separate PNG export at 3840 × 2160. It does not establish 4K animation performance. ## Compatibility checks
+
+The 0.1.0-alpha.2 suite ran on Windows with Edge (Chromium), Playwright Firefox and Playwright WebKit. Each browser ran the same scene, 4K export, local GLB import, invalid input recovery, host controls, resource lifetime and rendering checks. The narrow layout check uses a resized browser window. Playwright WebKit is a separate test runtime. Native Safari, real touch hardware, mobile browsers and integrated GPUs still require device testing.

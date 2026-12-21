@@ -13,6 +13,10 @@
     "./codec": {
       "types": "./src/codec.d.ts",
       "import": "./src/codec.js"
+    },
+    "./glb": {
+      "types": "./src/glb.d.ts",
+      "import": "./src/glb.js"
     }
   },
   "files": [
@@ -21,10 +25,11 @@
   ],
   "scripts": {
     "build:demo": "node scripts/demo.mjs",
-    "test": "node --test test/renderer.test.mjs test/codec.test.mjs test/scenes.test.mjs",
+    "test": "node --test test/renderer.test.mjs test/codec.test.mjs test/scenes.test.mjs test/glb.test.mjs",
     "test:browser": "node test/browser.cjs",
     "check:types": "tsc --strict --noEmit --lib ES2022,DOM --module NodeNext --target ES2022 test/api.ts",
-    "measure": "node scripts/measure.mjs"
+    "measure": "node scripts/measure.mjs",
+    "test:engines": "node test/browser.cjs chromium && node test/browser.cjs firefox && node test/browser.cjs webkit"
   },
   "license": "MIT",
   "author": "KevinKE93",

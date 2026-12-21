@@ -2,6 +2,10 @@
 
 Import `createStudio` from `src/index.js` or from a local installation of `@kevinke93/hqrender-js`. The renderer only needs a browser canvas and WebGL 2. The [declarations](../src/index.d.ts) list all options. There is no dependency on a component framework or a specific scene graph.
 
+## Model files
+
+For binary glTF, use the [optional GLB reader](GLB.md). It returns a scene, world bounds, a suggested camera and a disposer. The [host examples](../examples/hosts/hosts.js) show how to schedule event-driven, frame-driven and scroll-driven rendering independently.
+
 ## Mesh input
 
 A scene is a material dictionary and a flat list of indexed triangle meshes. Here is a complete example with no model file.

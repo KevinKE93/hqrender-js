@@ -1,6 +1,7 @@
 const { chromium, firefox, webkit } = require('playwright');
 const { build } = require('esbuild');
 const fs = require('node:fs');
+const { testImport, testHosts } = require('./pages.cjs');
 const assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const path = require('node:path');
@@ -48,7 +49,7 @@ async function main() {
       await page.getByRole('button', { name:label, exact:true }).click();
       await page.waitForFunction(({fn,key}) => {
         const code = document.getElementById('params').textContent;
-        return code.includes(fn + '()') && code.includes("setMaterial('" + key + "'");
+        return code.includes(fn + '()') && code.includes('setMaterial(' + JSON.stringify(key));
       }, {fn:model,key:field});
       const stats = await page.locator('#stats').textContent();
       assert.match(stats, /[1-9].*tris/);
@@ -59,9 +60,11 @@ async function main() {
       });
       await page.waitForFunction(() => document.getElementById('params').textContent.includes('model.pose(0.56)'));
     }
+    await testImport(page);
     await page.setViewportSize({ width: 390, height: 840 });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     console.log('Standalone demo, controls, narrow layout and 4K PNG passed.');
+    await testHosts(page);
     await page.goto('about:blank');
     const bundle = await build({
       stdin: { contents: `

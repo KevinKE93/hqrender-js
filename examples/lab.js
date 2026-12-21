@@ -1,4 +1,5 @@
 import { createStudio } from '../src/index.js';
+import { decodeGLB } from '../src/glb.js';
 import { createLens } from './lens.js';
 import { createDie } from './die.js';
 import { createSculpture } from './sculpture.js';
@@ -10,6 +11,32 @@ if (zh) {
   document.documentElement.lang = 'zh-CN';
   document.querySelectorAll('[data-zh]').forEach(el => { el.textContent = el.dataset.zh; });
   canvas.setAttribute('aria-label', '镜头模型，拖动或使用方向键旋转，滚轮缩放');
+}
+
+function initialView({camera, bounds}) {
+  const [x, y, z] = bounds.max.map((v,i) => v - bounds.min[i]);
+  // A front view looks straight down the length of a Z-aligned object.
+  // Keep the SDK's canonical camera intact and reframe only in the lab.
+  if (z < 1.2 * Math.max(x,y)) return camera;
+  const distance = .53*Math.hypot(x,y,z)/Math.sin(camera.fov*Math.PI/360);
+  return y < x
+    ? { ...camera, distance, yaw: 7, pitch: 77, roll: -55 }
+    : { ...camera, distance, yaw: 76, pitch: 12, roll: -12 };
+}
+
+function warningText(text) {
+  if (!zh) return text;
+  const labels = [
+    ['Animations', '显示模型的静态姿态，不播放内嵌动画。'],
+    ['BLEND', '半透明材质用玻璃近似。'],
+    ['Normal,', '暂不加载法线、遮蔽、自发光和金属粗糙度贴图。'],
+    ['Extra vertex', '已忽略额外的顶点属性。'],
+    ['Only the default', '只加载默认场景或首个场景。'],
+    ['Optional extensions', '使用标准 glTF 数据，跳过可选扩展。'],
+    ['Custom samplers', '采用默认重复平铺和线性过滤。'],
+    ['Embedded cameras', '已自动取景，忽略内嵌相机。']
+  ];
+  return labels.find(([prefix]) => text.startsWith(prefix))?.[1] ?? text;
 }
 
 function lab() {
@@ -24,6 +51,7 @@ function lab() {
   studio.setScene(model.scene);
   const colors = [model.scene.materials[surface].color, [.49,.56,.63], [.64,.27,.115], [.037,.088,.255]];
   const buttons = [...$('swatches').querySelectorAll('button')];
+  let loadId = 0, asset = null;
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi,n));
   const round = value => Math.round(value*1000)/1000;
   const params = object => JSON.stringify(object, (k,v) => typeof v === 'number' ? round(v) : v);
@@ -59,8 +87,8 @@ function lab() {
   }
   function camera(progress, aspect) {
     const c = model.camera(progress);
-    const framing = [1.15 - .15*progress, 1.31, 1.24][selection];
-    c.distance *= framing * Math.max(1, (.99+progress*.31)/aspect) / zoom;
+    const framing = [1.15 - .15*progress, 1.31, 1.24, 1][selection];
+    c.distance *= framing * Math.max(1, (asset ? 1 : .99+progress*.31)/aspect) / zoom;
     c.yaw += yaw;
     c.pitch = clamp(c.pitch+pitch,-86,86);
     return c;
@@ -89,14 +117,17 @@ function lab() {
     if ($('stats').textContent !== info) $('stats').textContent = info;
     if ($('params').closest('details').open) {
       $('params').textContent = [
-        'const model = ' + catalog[selection][1] + '();', 'const studio = createStudio(canvas);', 'studio.setScene(model.scene);',
-        "studio.setMaterial('" + surface + "', " + params(material()) + ');',
+        asset ? 'const model = await decodeGLB(await file.arrayBuffer());' : 'const model = ' + catalog[selection][1] + '();',
+        'const studio = createStudio(canvas);', 'studio.setScene(model.scene);',
+        'studio.setMaterial(' + JSON.stringify(surface) + ', ' + params(material()) + ');',
         'studio.setLighting(' + params(lighting()) + ');',
         'studio.setCamera(' + params(view) + ');',
         'studio.setQuality(' + params(quality) + ');',
         'studio.resize(canvas.clientWidth, canvas.clientHeight, ' + ratio + ');',
-        'for (const [id, pose] of Object.entries(model.pose(' + round(progress) + '))) {',
-        '  studio.setTransform(id, pose);', '}', 'studio.render();'
+        ...(asset ? [] : ['for (const [id, pose] of Object.entries(model.pose(' + round(progress) + '))) {',
+          '  studio.setTransform(id, pose);', '}']),
+        'studio.render();',
+        ...(asset ? ['// At teardown, call studio.dispose() then model.dispose().'] : [])
       ].join('\n');
     }
   }
@@ -145,10 +176,15 @@ function lab() {
     configure();
   };
   tabs.forEach((tab,i) => tab.onclick = () => {
+    loadId++;
+    $('feedback').hidden = true;
     if (i === selection) return;
     const [create, , name, group, title, label, cn] = catalog[i];
     const next = create();
     studio.setScene(next.scene);
+    asset?.dispose();
+    asset = null;
+    $('selector').hidden = true;
     model = next;
     selection = i;
     surface = name;
@@ -163,29 +199,107 @@ function lab() {
     canvas.setAttribute('aria-label', tab.textContent);
     $('reset').click();
   });
+  function report(message, error = false) {
+    $('feedback').hidden = !message;
+    $('feedback').textContent = message;
+    $('feedback').dataset.error = String(error);
+  }
+  function selectMaterial(id) {
+    surface = id;
+    swatch = 0;
+    const m = model.scene.materials[id];
+    colors[0] = m.color;
+    $('rough').value = (m.roughness ?? .35) * 100;
+    buttons[0].style.setProperty('--swatch', 'rgb(' + m.color.map(x => 255*Math.pow(x,1/2.2)).join(' ') + ')');
+    configure();
+  }
+  $('materialId').onchange = () => {
+    const original = model.scene.materials[surface];
+    studio.setMaterial(surface, { color:original.color, roughness:original.roughness ?? .35 });
+    selectMaterial($('materialId').value);
+  };
+  $('open').onclick = () => $('file').click();
+  $('file').onchange = async () => {
+    const file = $('file').files[0];
+    if (!file) return;
+    $('file').value = '';
+    const ticket = ++loadId;
+    let next;
+    try {
+      report(zh ? '正在本地解析 GLB…' : 'Reading GLB locally…');
+      if (file.size > 128 * 1024 * 1024) throw Error('Lab limit: 128 MiB');
+      next = await decodeGLB(await file.arrayBuffer());
+      if (ticket !== loadId) { next.dispose(); return; }
+      const ids = [...new Set(next.scene.parts.map(p => p.material))];
+      if (!ids.length) throw Error('No renderable meshes');
+      const view = initialView(next);
+      studio.setScene(next.scene);
+      asset?.dispose();
+      asset = next;
+      model = {
+        scene: next.scene, pose: () => ({}),
+        camera: progress => ({...view, yaw:view.yaw + 360*progress})
+      };
+      selection = 3;
+      const options = ids.map(id => new Option(next.materialNames?.[id] || id, id));
+      $('materialId').replaceChildren(...options);
+      $('selector').hidden = ids.length < 2;
+      tabs.forEach(t => t.setAttribute('aria-pressed', false));
+      buttons[0].setAttribute('aria-label','Original');
+      buttons[0].dataset.cn = '原色';
+      document.querySelector('.model small').textContent = 'GLB / LOCAL';
+      document.querySelector('.model h1').textContent = file.name;
+      canvas.setAttribute('aria-label', file.name);
+      document.querySelector('label[for="spread"]').textContent = zh ? '转台' : 'Turn';
+      selectMaterial(ids[0]);
+      $('reset').click();
+      report(next.warnings.map(warningText).join(' '));
+    } catch (e) {
+      if (asset !== next) next?.dispose();
+      if (ticket === loadId) report((zh ? '无法加载模型 · ' : 'Cannot load model · ') + e.message, true);
+    }
+  };
+  const pointers = new Map();
+  function separation() {
+    const [a,b] = pointers.values();
+    return Math.max(1, Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY));
+  }
   canvas.onpointerdown = e => {
-    if (drag || e.button !== 0) return;
+    if (pointers.size >= 2 || e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId);
-    drag = e;
+    pointers.set(e.pointerId, e);
+    drag = true;
     spin(false);
   };
   canvas.onpointermove = e => {
-    if (drag?.pointerId !== e.pointerId) return;
-    yaw -= (e.clientX-drag.clientX)*.45;
-    pitch = clamp(pitch+(e.clientY-drag.clientY)*.4,-98,70);
-    drag = e; schedule();
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    const before = pointers.size === 2 ? separation() : 0;
+    pointers.set(e.pointerId,e);
+    if (before) zoom = clamp(zoom*separation()/before,.55,6);
+    else {
+      yaw -= (e.clientX-prev.clientX)*.45;
+      const base = model.camera(input('spread')/100).pitch;
+      pitch = clamp(pitch+(e.clientY-prev.clientY)*.4,-86-base,86-base);
+    }
+    schedule();
   };
-  canvas.onlostpointercapture = e => { if (drag?.pointerId === e.pointerId) drag = null; };
+  canvas.onlostpointercapture = e => {
+    pointers.delete(e.pointerId);
+    drag = !!pointers.size;
+  };
   canvas.onwheel = e => {
     e.preventDefault();
-    zoom = clamp(zoom*Math.exp(-e.deltaY*.001),.55,3.5);
+    zoom = clamp(zoom*Math.exp(-e.deltaY*.001),.55,6);
     schedule();
   };
   canvas.onkeydown = e => {
     if (e.key === 'ArrowLeft') yaw -= 8;
     else if (e.key === 'ArrowRight') yaw += 8;
-    else if (e.key === 'ArrowDown') pitch = Math.max(pitch-6,-98);
-    else if (e.key === 'ArrowUp') pitch = Math.min(pitch+6,70);
+    else if (e.key === 'ArrowDown') pitch = Math.max(pitch-6,-86-model.camera(input('spread')/100).pitch);
+    else if (e.key === 'ArrowUp') pitch = Math.min(pitch+6,86-model.camera(input('spread')/100).pitch);
+    else if (e.key === '+' || e.key === '=') zoom = Math.min(zoom*1.2,6);
+    else if (e.key === '-') zoom = Math.max(zoom/1.2,.55);
     else return;
     e.preventDefault(); schedule();
   };
@@ -207,7 +321,7 @@ function lab() {
   observer.observe(canvas);
   document.querySelector('details').ontoggle = schedule;
   window.addEventListener('pagehide', e => {
-    if (!e.persisted) { observer.disconnect(); cancelAnimationFrame(tick); studio.dispose(); }
+    if (!e.persisted) { loadId++; observer.disconnect(); cancelAnimationFrame(tick); studio.dispose(); asset?.dispose(); }
   });
   configure();
 }

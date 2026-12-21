@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HQRender.js · Canvas examples</title>
+  <link rel="stylesheet" href="./hosts.css">
+</head>
+<body>
+  <header>
+    <h1><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1 30 9v14l-14 8-14-8V9z" fill="currentColor"/>
+      <path d="m2 9 14 8 14-8M16 17v14M9 5l14 8v6" fill="none" stroke="var(--paper)" stroke-width="1.7"/></svg>HQRender.js</h1>
+    <nav aria-label="Canvas examples"><a href="#product">Product</a><a href="#game">Game</a><a href="#story">Scroll</a></nav>
+  </header>
+  <main>
+    <section id="product" aria-labelledby="lens-title">
+      <div class="caption"><span>01 &nbsp; Product</span><span>On demand</span></div>
+      <div class="stage"><canvas id="lens" role="img" aria-label="A 35 mm lens with a metallic finish"></canvas></div>
+      <div class="actions">
+        <div><h2 id="lens-title">Prime 35</h2><p>ƒ/1.8 <span class="sep">/</span> <output id="finish">Graphite</output></p></div>
+        <div id="swatches" role="group" aria-label="Lens finish">
+          <button type="button" aria-label="Graphite" aria-pressed="true" data-finish="graphite"></button>
+          <button type="button" aria-label="Fern" aria-pressed="false" data-finish="fern"></button>
+          <button type="button" aria-label="Copper" aria-pressed="false" data-finish="copper"></button>
+          <button type="button" aria-label="Cobalt" aria-pressed="false" data-finish="cobalt"></button>
+        </div>
+      </div>
+    </section>
+    <section id="game" aria-labelledby="die-title">
+      <div class="caption"><span>02 &nbsp; Game</span><span>Frame loop</span></div>
+      <div class="stage"><canvas id="die" role="img" aria-label="A blue twenty-sided die with gold numerals"></canvas></div>
+      <div class="actions">
+        <div><h2 id="die-title">Astral D20</h2><p>Enamel <span class="sep">/</span> Gold</p></div>
+        <div class="game-controls">
+          <button type="button" id="motion" aria-label="Pause rotation">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path id="pause-icon" d="M3 2h3v12H3zm7 0h3v12h-3z"/><path id="play-icon" d="M3 1v14l11-7z"/></svg>
+          </button>
+          <button type="button" id="split">Expand</button>
+        </div>
+      </div>
+    </section>
+    <section id="story" aria-labelledby="knot-title">
+      <div class="caption"><span>03 &nbsp; Editorial</span><span>Scroll progress</span></div>
+      <div class="stage">
+        <span class="type" aria-hidden="true">FORM</span>
+        <canvas id="knot" role="img" aria-label="A copper trefoil moving in front of HTML lettering"></canvas>
+      </div>
+      <div class="actions">
+        <div><h2 id="knot-title">Trefoil</h2><p>Transparent canvas</p></div>
+        <div class="scrubber">
+          <label for="scrub"><span id="instruction">Scroll or drag</span> <output id="progress" for="scrub" aria-live="off">0%</output></label>
+          <input id="scrub" type="range" min="0" max="100" value="0" aria-label="Trefoil rotation">
+        </div>
+      </div>
+    </section>
+  </main>
+  <noscript>Enable JavaScript to see the interactive 3D examples.</noscript>
+  <script type="module" src="./hosts.js"></script>
+</body>
+</html>

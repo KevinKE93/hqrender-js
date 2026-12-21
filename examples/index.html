@@ -16,8 +16,11 @@
     <button aria-pressed="false" data-zh="丝带">Ribbon</button>
   </nav>
   <span class="grow"></span><span class="api">WEBGL 2</span>
+  <input id="file" type="file" accept=".glb,model/gltf-binary" hidden>
+  <button id="open" data-zh="打开 GLB" title="Open a local binary glTF file">Open GLB</button>
   <button id="save"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>4K PNG</button>
 </header>
+<div id="feedback" role="status" hidden></div>
 <main>
  <section class="stage">
   <canvas tabindex="0" aria-label="Lens. Drag to orbit, scroll to zoom or use arrow keys."></canvas>
@@ -36,6 +39,7 @@
  </section>
  <aside>
   <small data-zh="表面处理">Finish</small>
+  <div id="selector" hidden><select id="materialId" aria-label="Model material"></select></div>
   <div id="swatches" role="group" aria-label="Surface material">
    <button aria-label="Graphite" data-cn="石墨灰" aria-pressed="true" style="--swatch:#59616e"></button>
    <button aria-label="Titanium" data-cn="钛银" aria-pressed="false" style="--swatch:#bcc8d3"></button>
@@ -44,7 +48,7 @@
    <span id="finish"></span>
   </div>
   <div class="control"><label for="rough" data-zh="粗糙度">Roughness</label><output for="rough"></output></div>
-  <input id="rough" type="range" min="2" max="100" step="0.1" value="31">
+  <input id="rough" type="range" min="0" max="100" step="0.1" value="31">
   <hr>
   <small data-zh="摄影棚">Studio light</small>
   <div class="control"><label for="turn" data-zh="光源角度">Angle</label><output for="turn"></output></div>

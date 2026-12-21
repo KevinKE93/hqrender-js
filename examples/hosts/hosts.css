@@ -1,0 +1,114 @@
+* { box-sizing: border-box }
+:root {
+  --paper: #faf9f5;
+  --ink: #201f1d;
+  --space: clamp(16px, 2.2vw, 32px);
+  color: var(--ink);
+  background: var(--paper);
+  font: 15px/1.35 "Helvetica Neue", Arial, sans-serif;
+}
+body { width: min(1200px, 95%); margin: auto; padding-bottom: var(--space) }
+header, h1, nav, .actions, .caption, #swatches, .game-controls, label {
+  display: flex; align-items: center;
+}
+header, .actions, .caption, label { justify-content: space-between }
+header { min-height: clamp(72px, 7vw, 98px) }
+h1,h2,p { margin: 0 }
+h1 { gap: 9px; font-size: clamp(18px, 2.1vw, 25px); letter-spacing: -.055em; line-height: 1 }
+h1 svg { width: 1.28em; color: #d24923 }
+nav { gap: clamp(14px, 2.6vw, 36px); font-size: 14px }
+a { color: inherit; text-decoration: none; padding: 10px 0 }
+a:hover { text-decoration: underline; text-underline-offset: .32em }
+main { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px }
+section {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: var(--space);
+  border-radius: 18px;
+  min-height: clamp(450px, 43vw, 542px);
+  scroll-margin-top: 14px;
+}
+.caption { font: 600 11px/1.4 "SFMono-Regular", Consolas, monospace; letter-spacing: .11em; text-transform: uppercase }
+.caption span + span { opacity: .72; font-weight: 500; letter-spacing: .075em }
+.stage { position: relative; min-width: 0; isolation: isolate }
+canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100% }
+h2 { font-weight: 500; font-size: clamp(27px, 3vw, 41px); letter-spacing: -.065em; line-height: 1.12 }
+p { font-size: 14px; margin-top: 6px; opacity: .75 }
+.sep { margin: 0 4px; opacity: .62 }
+button, input { font: inherit; cursor: pointer; color: inherit; touch-action: manipulation }
+button { background: transparent; border: 0; padding: 0; border-radius: 50% }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px }
+
+#product { background: radial-gradient(ellipse at 50% 41%, #f8f7f4, #e6e3dd 87%); color: #292724 }
+#product .stage::before {
+  content: ""; position: absolute; bottom: -3%; left: 18%; right: 18%; height: 16%;
+  background: radial-gradient(ellipse, #3a291e50, transparent 69%); filter: blur(5px);
+}
+#swatches button { display: grid; place-items: center; width: clamp(34px, 3.1vw, 44px); height: 44px }
+#swatches button::before {
+  content: ""; width: clamp(22px, 2.1vw, 30px); aspect-ratio: 1; border-radius: 100%;
+  background: linear-gradient(135deg, #fff4, transparent 50%, #0004), var(--hue);
+}
+#swatches button[aria-pressed="true"]::before { outline: 1.5px solid currentColor; outline-offset: 3px }
+#swatches button:hover::before { box-shadow: 0 2px 6px #0003 }
+[data-finish="graphite"] { --hue: #41444a }
+[data-finish="fern"] { --hue: #356654 }
+[data-finish="copper"] { --hue: #bc633d }
+[data-finish="cobalt"] { --hue: #3058a2 }
+
+#game { background: radial-gradient(ellipse at 48% 46%, #28446b, #10182f 76%); color: #f5e7c6 }
+#game .stage::before {
+  content: ""; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  height: 89%; aspect-ratio: 1; border-radius: 50%; border: 1px solid #efd49330;
+  outline: 1px dashed #efd49335; outline-offset: 10px;
+}
+#die { filter: drop-shadow(0 9px 10px #0507114d) }
+#game h2 { font-family: Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: -.05em }
+.game-controls { gap: 8px }
+.game-controls button { height: 44px; display: grid; place-items: center }
+#motion { width: 44px; border: 1px solid #efd49369 }
+#motion svg { width: 15px; fill: currentColor }
+#motion:hover { background: #fff2 }
+#motion.paused #pause-icon, #motion:not(.paused) #play-icon { display: none }
+#split { min-width: 104px; color: #10182f; background: #f5e7c6; border-radius: 30px; font-weight: 550 }
+#split:hover { background: #fffaed }
+#split:focus-visible { outline-color: #f5e7c6 }
+
+#story {
+  grid-column: 1/-1; min-height: max(470px, 72svh);
+  background: #e2deef; color: #291a39;
+  container-type: inline-size;
+}
+.type {
+  position: absolute; inset: 0; display: grid; place-content: center;
+  font: 900 31cqw/1 Arial, sans-serif; letter-spacing: -.083em; padding-right: .083em;
+  transform: translateX(var(--shift,0%)); user-select: none;
+}
+#knot { filter: drop-shadow(0 12px 9px #5017362b) }
+.scrubber { width: min(230px,47%); font-size: 14px }
+#progress { font: 13px/1.3 "SFMono-Regular", Consolas, monospace }
+#scrub { display: block; width: 100%; margin: 0; height: 29px; accent-color: #291a39 }
+.error { position: absolute; inset: 35% 0 auto; padding: 12px; text-align: center; background: var(--paper); color: var(--ink); opacity: 1 }
+@media (max-width: 760px) {
+  body { width: calc(100% - 24px) }
+  main { grid-template-columns: minmax(0,1fr); gap: 12px }
+  section { min-height: clamp(395px, 104vw, 525px) }
+  #story { min-height: clamp(420px, 70svh, 570px) }
+  #swatches button { width: clamp(34px,10.4vw,46px) }
+  h1 { gap: 6px }
+  nav { font-size: 13px }
+  #game .stage::before { height: auto; width: min(80%, 320px) }
+}
+@media (max-width: 410px) {
+  nav { font-size: 12px; gap: 10px }
+  h2 { font-size: 25px }
+  .caption { font-size: 10px }
+  p,.scrubber { font-size: 12px }
+  #split { min-width: 90px; font-size: 14px }
+}
+@media (max-width: 350px) {
+  header { flex-wrap: wrap; padding-top: 11px; min-height: 0 }
+  nav { width: 100%; justify-content: space-between }
+  .actions { flex-wrap: wrap; row-gap: 8px }
+  .scrubber { width: 52% }
+}
