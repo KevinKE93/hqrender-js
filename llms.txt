@@ -1,0 +1,36 @@
+# HQRender.js 1.x
+
+> WebGL 2 renderer and interactive model viewer for JavaScript and TypeScript. ES modules, no runtime dependencies. Install with npm install hqrender-js@1 or the project's package manager.
+
+## Mount a viewer
+
+Use a browser component after DOM mount. Give the canvas an explicit CSS size such as width 100% and height 420px. Use one viewer per canvas. The viewer handles resize, drag, pinch, wheel and redraws. Render a fallback if WebGL 2 is unavailable.
+
+```js
+import { createViewer, viewerProfile } from 'hqrender-js/viewer';
+
+const view = createViewer(canvas, viewerProfile('auto'));
+const model = await view.load(source);
+```
+
+- Supply a real static GLB URL or a File from a local file input as source. Pass the File directly. Keep local files on the device.
+- Catch load errors, surface model.warnings and enable export only after load succeeds. Ignore AbortError from a superseded load.
+- For a PNG button, await view.capture({ width: 1600, background: 'transparent' }). Download the returned Blob via an object URL and revoke it after use.
+- Call view.dispose() on unmount, including during loading. Register cleanup before awaiting the model in a UI framework.
+- Run the project build. In a WebGL 2 browser verify a visible model, orbit, zoom and an exported PNG with visible pixels. Report untested steps.
+
+## Configure
+
+- Profiles are auto, compact, balanced and high. Override individual options with { ...viewerProfile('auto'), maxPixels: 1200000 }.
+- Use view.setLighting({ ambient: 0.9, diffuse: 1.1, specular: 0.7, reflection: 1.2 }) for the scene.
+- Import materialPreset from 'hqrender-js'. Use view.setMaterial(id, materialPreset('brushedSteel', { roughness: 0.28 })) with a real material ID such as model.scene.parts[0].material. All parts sharing that ID change.
+- For an existing game loop import createStudio from 'hqrender-js'. Use public package entry points only. Glass uses alpha blending. Model import is static.
+
+## Reference
+
+- [Viewer, React and plain HTML](https://github.com/KevinKE93/hqrender-js/blob/v1.0.1/docs/VIEWER.md)
+- [Materials](https://github.com/KevinKE93/hqrender-js/blob/v1.0.1/docs/MATERIALS.md)
+- [Inputs and limits](https://github.com/KevinKE93/hqrender-js/blob/v1.0.1/docs/IO.md)
+- [Image and GLB export](https://github.com/KevinKE93/hqrender-js/blob/v1.0.1/docs/OUTPUT.md)
+- [Game loop and integrations](https://github.com/KevinKE93/hqrender-js/blob/v1.0.1/docs/RECIPES.md)
+- [Public API and compatibility](https://github.com/KevinKE93/hqrender-js/blob/v1.0.1/docs/COMPATIBILITY.md)

@@ -2,11 +2,25 @@
 
 **轻量级 WebGL 2 渲染器，支持 JavaScript 和 TypeScript。** 导入 GLB，切换材质、布光，直接导出商品图。查看器自带触控和缩放，也可以单独引入 gzip 后 15.2 kB 的渲染核心，接入自己的游戏循环。
 
-[下载交互工作台](https://github.com/KevinKE93/hqrender-js/releases/download/v1.0.0/studio.html) · [在线手表案例](https://watchlab.laoke.ai/) · [镜头实验室](https://github.com/KevinKE93/hqrender-js/releases/download/v1.0.0/hqrender.html) · [English](README.md)
+[下载交互工作台](https://github.com/KevinKE93/hqrender-js/releases/download/v1.0.1/studio.html) · [AI 一键安装](#ai-一键安装与接入) · [在线手表案例](https://watchlab.laoke.ai/) · [镜头实验室](https://github.com/KevinKE93/hqrender-js/releases/download/v1.0.1/hqrender.html) · [English](README.md)
 
 [![同一台音箱的金色、拉丝钢、陶瓷、皮革、玻璃和哑光塑料外壳](benchmarks/screenshots/finishes.png)](docs/MATERIALS.md#start-with-a-preset)
 
 同一机位和 HDR 光照，只切换[六种材质预设](docs/MATERIALS.md#start-with-a-preset)。在工作台里选玻璃，再转动音箱，可以看到电路板和线圈。
+
+## AI 一键安装与接入
+
+在 Codex、Claude Code 或 Cursor 中打开项目，复制下面整段提示词。已有查看器的项目，可以直接引用 [SDK 速查表](https://raw.githubusercontent.com/KevinKE93/hqrender-js/v1.0.1/llms.txt)，告诉 AI 要改哪个功能。
+
+```text
+用当前项目的包管理器安装 hqrender-js@1。
+读取 node_modules/hqrender-js/llms.txt 或
+https://raw.githubusercontent.com/KevinKE93/hqrender-js/v1.0.1/llms.txt
+用 viewerProfile('auto') 接入自适应 3D 查看器，加一个下载 PNG 的按钮。
+优先加载项目里的静态 GLB，没有就加本地文件选择器。
+展示加载错误，组件卸载时释放查看器。运行构建，检查模型可见、
+拖拽旋转、缩放和 PNG 导出。列出改动文件和没能验证的项目。
+```
 
 ## 三行代码接入 3D 商品查看器
 
@@ -71,7 +85,7 @@ const png = await view.capture({ width: 2400, height: 2400, background: 'transpa
 
 ## 接入与兼容
 
-MIT · 零运行时依赖 · [1.x API 与迁移](docs/COMPATIBILITY.md) · [电商、游戏和滚动展示案例](https://github.com/KevinKE93/hqrender-js/releases/download/v1.0.0/integrations.html)
+MIT · 零运行时依赖 · [1.x API 与迁移](docs/COMPATIBILITY.md) · [电商、游戏和滚动展示案例](https://github.com/KevinKE93/hqrender-js/releases/download/v1.0.1/integrations.html)
 
 支持自包含静态 GLB/glTF、OBJ、SGL 和顶点数组。玻璃采用近似效果，1.0 暂不支持骨骼动画。[输入](docs/IO.md) · [输出](docs/OUTPUT.md) · [React](docs/VIEWER.md) · [设备测试](docs/PERFORMANCE.md) · [路线图](ROADMAP.md)
 

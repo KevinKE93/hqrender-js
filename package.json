@@ -1,6 +1,6 @@
 {
   "name": "hqrender-js",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
     "access": "public"
@@ -52,6 +52,7 @@
   },
   "files": [
     "src",
+    "llms.txt",
     "README.md"
   ],
   "scripts": {
