@@ -1,6 +1,6 @@
 # A lens in six browser viewers
 
-How much code reaches a browser for a local product page, and how soon can the page display an interactive model? These implementations all load one static lens, frame it, allow pointer orbit and wheel zoom, and remove the viewer. They intentionally use different lighting and controls. The table measures these integrations only.
+**HQRender.js had the smallest viewer bundle and the lowest median startup time in this test.** Every example loaded the same 5.08 MB GLB and passed drag, zoom and teardown checks. [Compare the lighting and orbit rendering times](QUALITY.md).
 
 | Adapter and source | Version | JS + WASM, gzip | Median startup | Six-run range |
 | --- | ---: | ---: | ---: | ---: |
@@ -25,7 +25,7 @@ These are unedited 800 × 600 screenshots from the first measured round. The sou
 | **Google model-viewer** | **Threepipe** | **Google Filament Web** |
 | ![model-viewer](screenshots/model-viewer.png) | ![Threepipe](screenshots/threepipe.png) | ![Filament](screenshots/filament.png) |
 
-[Inspect engraving, reflections and edges at three resolutions](QUALITY.md) and compare the original lens with its packed geometry. Run `npm run compare -- --quality` after the installation steps below.
+[Inspect glass, reflections and edges at three resolutions](QUALITY.md) and compare the original lens with its packed geometry. Run `npm run compare -- --quality` after the installation steps below.
 
 ## Choose for the application
 

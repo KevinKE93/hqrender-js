@@ -1,8 +1,46 @@
-# How much detail survives at product-page size?
+# Glass, metal and light
 
-[Full screenshots and versions](README.md) · [All measurements](quality.json) · [Measurement code](quality.mjs) · [Compression test](#how-much-changes-after-geometry-compression)
+**One GLB. One camera. Three lighting setups.** Look at the two light strips reflected in the glass and the fine diamond pattern on the focus ring. HQRender.js produces both with its built-in studio and no HDR file.
 
-On this front view, **HQRender.js** shows a vivid violet coating, distinct concentric highlights and comparatively dark aperture blades. At 800 × 600 the fine gold ring breaks up in places. The lettering is close to the higher-resolution render. The larger differences appear around bright, narrow rings. For a catalogue photo with small engraving, render at twice the delivery width and height and reduce once. For an interactive page, start at the actual display size.
+![Same 35 mm lens, HQRender.js studio and Three.js with two directional lights and a hemisphere light](screenshots/lens-pair.png)
+
+## Glass above, metal below
+
+![Pixel-for-pixel crops of HQRender.js studio lighting, Three.js with direct lighting and Three.js with RoomEnvironment](screenshots/lens-details.png)
+
+| Setup | Glass contrast | Knurl contrast | Orbit time per frame |
+| --- | ---: | ---: | ---: |
+| HQRender.js · built-in studio | **61.1** | 94.9 | 0.313 ms |
+| Three.js · two directional lights + hemisphere | 4.7 | 25.9 | 0.175 ms |
+| Three.js · RoomEnvironment + ACES | 11.3 | **110.5** | **0.167 ms** |
+
+The studio gave the glass the strongest reflection. Three.js with RoomEnvironment brought out the most contrast in the metal and rendered the orbit fastest. The knurl is geometry in the same file. Contrast measures light and dark separation in these patches. Physical accuracy would require a calibrated photograph.
+
+[Six-viewer benchmark](README.md) · [Orbit samples](orbit.json) · [Render code](three/orbit.js) · [Measurement code](orbit.mjs)
+
+<details>
+<summary>Camera, lighting, sample regions and timing</summary>
+
+All three renders use the same 5,082,628-byte GLB, 153,356 triangles, 1600 × 1200 canvas, 4× MSAA, dark background and 27° vertical field of view. Yaw is 34°, pitch 16°. The two headline crops use identical coordinates. No color correction or sharpening. HQRender.js uses analytic reflections, contact shading and an approximate glass shader. Three.js 0.188.0 uses GLTFLoader and the GLB materials. Its third setup adds a PMREM room with ACES filmic tone mapping at exposure 1.25. These lighting and shading choices differ by design.
+
+Contrast is the 95th minus 5th percentile of 8-bit display luma (0.2126 R + 0.7152 G + 0.0722 B). Coordinates in the full render start at the top left. Glass covers (650, 595), 100 × 85 pixels. The knurled ring covers (1148, 570), 56 × 100 pixels. The two regions are specific to this camera.
+
+Run `npm ci`, `npm ci --prefix benchmarks/three --ignore-scripts` and `node benchmarks/orbit.mjs`. The harness records 63 batches of 24 camera poses after three warm-up batches, rotating the order. A one-pixel GPU readback ends each batch. The table gives the median batch time divided by 24, excluding loading and presentation. Windows, Edge 159, Radeon RX 6900 XT. Results and uncropped images go to `dist/orbit/`.
+
+</details>
+
+## Fine edges and compression
+
+Rendering at 1600 × 1200 for an 800 × 600 product photo cut mean edge error from **5.44 to 1.98** against our 3200 × 2400 reference. Left to right, native, 2× and 4×.
+
+![Focus ring details across three resolutions](screenshots/hqrender-detail.png)
+
+## How much changes after geometry compression?
+
+The lens geometry shrank **19×**, from 5,047,176 to 265,180 bytes. Across four poses, **0.22–0.45%** of foreground pixels changed by more than 8 out of 255 in any RGBA channel. The worst single-channel change was 76. SGL quantizes positions and normals. Textures are separate.
+
+<details>
+<summary>Edge measurements and crops for all six viewers</summary>
 
 ## Edges and engraving
 
@@ -60,9 +98,10 @@ The central 145-pixel radius contains the aperture and lens glass. These are nat
 
 A bright reflection can be intentional. These statistics describe the light distribution in each example. Judging material accuracy would require a calibrated reference, matching lights and cameras, and matched color management. This study does not establish physical accuracy, temporal stability during motion or a universal quality ranking.
 
-## How much changes after geometry compression?
+</details>
 
-This separate check holds the HQRender.js renderer, lighting, camera and pose fixed and changes only the geometry representation. The original lens uses 5,047,176 bytes of typed arrays. The [SGL codec](../docs/API.md#geometry-compression) stores 265,180 bytes including metadata. Position and normal quantization is lossy. The model uses no external textures.
+<details>
+<summary>Compression results by pose and reproduction steps</summary>
 
 | View | Foreground pixels | Mean error per channel | P99 worst channel | Pixels with any error > 8 | Maximum error |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -87,3 +126,5 @@ The harness saves the full renders, inspection sheets and JSON to `dist/quality/
 - We box-average 2 × 2 or 4 × 4 blocks of displayed sRGB bytes per channel, round to 8 bits, then compute luma using `0.2126 R + 0.7152 G + 0.0722 B`. The tables report mean absolute luma error out of 255. This display-space comparison uses no HDR scene data.
 - We test the central disc of radius 240 pixels. A strong edge has a luma range of at least 32 in a 3 × 3 window of the reduced 4× reference. The inscription band retains edge pixels with radius 198–236 and vertical distance from the centre of at least 155. It includes nearby rim detail. The crops start at (234, 64) and (385, 128), both 160 × 80.
 - A 2× frame requires four times as many source pixels. A 4× frame requires sixteen times as many. Use the higher settings for selected stills when GPU memory and latency allow. The comparison covers a single static lens. CAD Exploded View Studio has a [separate workflow test](../docs/TOOLS.md).
+
+</details>

@@ -17,8 +17,14 @@ await mkdir(dist,{recursive:true});
 const [pkg] = JSON.parse(npm(['pack','--pack-destination',dist,'--json']));
 const pkgId = 'hqrender-js';
 assert.equal(pkg.name,pkgId);
-assert(pkg.files.every(f => ['LICENSE','package.json','README.md','README.zh-CN.md'].includes(f.path) ||
+assert(pkg.files.every(f => ['LICENSE','package.json','README.md'].includes(f.path) ||
   /^src\/[a-z.]+\.(js|d\.ts)$/.test(f.path)), 'Unexpected package content');
+// The registry selected the localized readme when both matched README.*.
+assert.deepEqual(pkg.files.filter(f=>/^readme/i.test(f.path)).map(f=>f.path),['README.md']);
+const readme=await readFile('README.md','utf8');
+assert(readme.includes('README-zh-CN.md'));
+for(const [,url] of readme.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g))
+  assert(url.startsWith('https://raw.githubusercontent.com/'),'Use absolute image URLs on npm');
 const temp = resolve(tmpdir());
 const app = await mkdtemp(join(temp,'hqrender-consumer-'));
 try {

@@ -4,7 +4,7 @@ Use `createViewer` when the page needs a camera, pointer controls and redraws on
 
 ## Plain HTML
 
-Save [hqrender.js](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.4/hqrender.js) next to this page and serve both over HTTP(S). No build step is needed. File input stays on the device. If you enable `worker: true`, also serve [decode.worker.js](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.4/decode.worker.js) next to the module.
+Save [hqrender.js](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.5/hqrender.js) next to this page and serve both over HTTP(S). No build step is needed. File input stays on the device. If you enable `worker: true`, also serve [decode.worker.js](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.5/decode.worker.js) next to the module.
 
 ```html
 <!doctype html>
