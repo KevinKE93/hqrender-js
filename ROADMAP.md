@@ -21,11 +21,13 @@ HQRender.js is an embeddable JavaScript renderer for interactive products, games
 
 **0.1.0-alpha.3 — developer integration.** Added an optional [viewer](docs/VIEWER.md), an [input API](docs/IO.md) for GLB, embedded glTF, OBJ, SGL and application meshes, a module worker and a preview-first path. Added [five material maps](docs/MATERIALS.md), still image capture, pixel access and [GLB export](docs/OUTPUT.md). Check the installed package, native ES module and HTML quick start as part of distribution testing.
 
+**0.1.0-alpha.4 — image quality and performance.** Added [HDR environment lighting](docs/ENVIRONMENT.md), [cached key shadows](docs/API.md#key-shadows), filtered procedural detail, [automatic GPU instancing and culling](docs/BATCHES.md) and an optional [interaction budget](docs/VIEWER.md). Added a reproducible [viewer comparison](benchmarks/README.md) and [frame measurements](docs/PERFORMANCE.md). The new public package name is `hqrender-js`. Use the same subpaths under that name.
+
 **0.1 — integration.** Validate on physical Safari, integrated and mobile GPUs. Extend multi-touch, error recovery and asset lifetime coverage. Keep the manual renderer small. Track time to first useful frame, peak memory and frame intervals separately.
 
 **0.2 — asset interoperability.** Evaluate externally supplied file sets and compressed textures. Compare material fidelity, geometry precision and decode times across multiple assets. Measure progressive display with real preview assets and slow networks.
 
-**0.3 — performance and control.** Measure draw-call pressure before adding instancing, visibility culling, LOD, adaptive resolution and user-defined material hooks. Evaluate authored tangents, environment lighting and shadows against reference renders.
+**0.3 — performance and control.** Extend batching to more asset layouts when profiling justifies it. Evaluate LOD, frame-time-driven resolution, authored tangents and material hooks. Compare high-gloss materials and transparent layers against reference renders.
 
 **1.0 — stable interface.** Publish compatibility guarantees, migration guidance, a reproducible performance matrix and a versioned asset format. Consider a WebGPU backend if measured gains warrant its maintenance cost.
 

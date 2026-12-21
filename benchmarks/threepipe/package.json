@@ -1,0 +1,10 @@
+{
+  "name": "benchmark-threepipe",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "three": "npm:three-modded@0.168.10008",
+    "three-mesh-bvh": "0.10.1",
+    "threepipe": "0.7.0"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "benchmark-model-viewer",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@google/model-viewer": "4.4.0",
+    "three": "0.183.2"
+  }
+}

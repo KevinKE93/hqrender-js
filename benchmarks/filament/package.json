@@ -1,0 +1,8 @@
+{
+  "name": "hqrender-filament-benchmark",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "filament": "1.53.4"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "hqrender-benchmark-three",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "three": "0.188.0"
+  }
+}

@@ -1,0 +1,326 @@
+{
+  "meta": {
+    "browser": "159.0.4402.72",
+    "triangles": 153356,
+    "glbBytes": 5082628,
+    "runs": 6
+  },
+  "results": {
+    "hqrender": {
+      "versions": {
+        "hqrender-js": "0.1.0-alpha.4"
+      },
+      "bytes": 72145,
+      "gzip": 27831,
+      "samples": [
+        {
+          "importMs": 4.5,
+          "readyMs": 180.1,
+          "contrast": 218,
+          "changed": 181237,
+          "zoom": 157543
+        },
+        {
+          "importMs": 4.6,
+          "readyMs": 66.6,
+          "contrast": 218,
+          "changed": 181237,
+          "zoom": 157543
+        },
+        {
+          "importMs": 6.1,
+          "readyMs": 73.5,
+          "contrast": 218,
+          "changed": 181237,
+          "zoom": 157543
+        },
+        {
+          "importMs": 4.7,
+          "readyMs": 76.2,
+          "contrast": 218,
+          "changed": 181237,
+          "zoom": 157543
+        },
+        {
+          "importMs": 5.4,
+          "readyMs": 67.5,
+          "contrast": 218,
+          "changed": 181237,
+          "zoom": 157543
+        },
+        {
+          "importMs": 6.1,
+          "readyMs": 74.2,
+          "contrast": 218,
+          "changed": 181237,
+          "zoom": 157543
+        }
+      ],
+      "medianMs": 73.8
+    },
+    "three": {
+      "versions": {
+        "three": "0.188.0"
+      },
+      "bytes": 654137,
+      "gzip": 164226,
+      "samples": [
+        {
+          "importMs": 14.5,
+          "readyMs": 107.1,
+          "contrast": 236,
+          "changed": 138871,
+          "zoom": 105353
+        },
+        {
+          "importMs": 17.2,
+          "readyMs": 206,
+          "contrast": 236,
+          "changed": 138871,
+          "zoom": 105353
+        },
+        {
+          "importMs": 15.6,
+          "readyMs": 73.7,
+          "contrast": 236,
+          "changed": 138871,
+          "zoom": 105353
+        },
+        {
+          "importMs": 15.1,
+          "readyMs": 88.6,
+          "contrast": 236,
+          "changed": 138871,
+          "zoom": 105353
+        },
+        {
+          "importMs": 15.6,
+          "readyMs": 113.4,
+          "contrast": 236,
+          "changed": 138871,
+          "zoom": 105353
+        },
+        {
+          "importMs": 16.2,
+          "readyMs": 91.6,
+          "contrast": 236,
+          "changed": 138871,
+          "zoom": 105353
+        }
+      ],
+      "medianMs": 99.3
+    },
+    "babylon": {
+      "versions": {
+        "@babylonjs/core": "9.40.0",
+        "@babylonjs/loaders": "9.40.0"
+      },
+      "bytes": 2884585,
+      "gzip": 672759,
+      "samples": [
+        {
+          "importMs": 60.2,
+          "readyMs": 476,
+          "contrast": 245,
+          "changed": 96504,
+          "zoom": 46048
+        },
+        {
+          "importMs": 60,
+          "readyMs": 458,
+          "contrast": 245,
+          "changed": 96504,
+          "zoom": 46048
+        },
+        {
+          "importMs": 59.8,
+          "readyMs": 341.1,
+          "contrast": 245,
+          "changed": 96504,
+          "zoom": 46048
+        },
+        {
+          "importMs": 59,
+          "readyMs": 356.2,
+          "contrast": 245,
+          "changed": 96504,
+          "zoom": 46048
+        },
+        {
+          "importMs": 59.6,
+          "readyMs": 350,
+          "contrast": 245,
+          "changed": 96504,
+          "zoom": 46048
+        },
+        {
+          "importMs": 61.9,
+          "readyMs": 366.5,
+          "contrast": 245,
+          "changed": 96504,
+          "zoom": 46048
+        }
+      ],
+      "medianMs": 361.4
+    },
+    "model-viewer": {
+      "versions": {
+        "@google/model-viewer": "4.4.0",
+        "three": "0.183.2"
+      },
+      "bytes": 1067740,
+      "gzip": 298287,
+      "samples": [
+        {
+          "importMs": 31.3,
+          "readyMs": 245.5,
+          "contrast": 246,
+          "changed": 145062,
+          "zoom": 165379
+        },
+        {
+          "importMs": 30.6,
+          "readyMs": 178.1,
+          "contrast": 246,
+          "changed": 145193,
+          "zoom": 165761
+        },
+        {
+          "importMs": 30.8,
+          "readyMs": 163.4,
+          "contrast": 246,
+          "changed": 145210,
+          "zoom": 165724
+        },
+        {
+          "importMs": 30.9,
+          "readyMs": 150.9,
+          "contrast": 246,
+          "changed": 145140,
+          "zoom": 165221
+        },
+        {
+          "importMs": 30.6,
+          "readyMs": 155.4,
+          "contrast": 246,
+          "changed": 145136,
+          "zoom": 165314
+        },
+        {
+          "importMs": 31,
+          "readyMs": 163.4,
+          "contrast": 246,
+          "changed": 145199,
+          "zoom": 165761
+        }
+      ],
+      "medianMs": 163.4
+    },
+    "threepipe": {
+      "versions": {
+        "three": "npm:three-modded@0.168.10008",
+        "three-mesh-bvh": "0.10.1",
+        "threepipe": "0.7.0"
+      },
+      "bytes": 2088701,
+      "gzip": 574758,
+      "samples": [
+        {
+          "importMs": 49.7,
+          "readyMs": 325.4,
+          "contrast": 245,
+          "changed": 171383,
+          "zoom": 158193
+        },
+        {
+          "importMs": 51.1,
+          "readyMs": 303.3,
+          "contrast": 245,
+          "changed": 171390,
+          "zoom": 158220
+        },
+        {
+          "importMs": 49.8,
+          "readyMs": 187.7,
+          "contrast": 245,
+          "changed": 171359,
+          "zoom": 158207
+        },
+        {
+          "importMs": 50.5,
+          "readyMs": 191.8,
+          "contrast": 245,
+          "changed": 171383,
+          "zoom": 158193
+        },
+        {
+          "importMs": 50.3,
+          "readyMs": 212.1,
+          "contrast": 245,
+          "changed": 171383,
+          "zoom": 158157
+        },
+        {
+          "importMs": 51.4,
+          "readyMs": 212.6,
+          "contrast": 245,
+          "changed": 171411,
+          "zoom": 158169
+        }
+      ],
+      "medianMs": 212.3
+    },
+    "filament": {
+      "versions": {
+        "filament": "1.53.4"
+      },
+      "bytes": 3784854,
+      "gzip": 2023336,
+      "samples": [
+        {
+          "importMs": 3.5,
+          "readyMs": 222.9,
+          "contrast": 246,
+          "changed": 126555,
+          "zoom": 110923
+        },
+        {
+          "importMs": 3.5,
+          "readyMs": 221.6,
+          "contrast": 246,
+          "changed": 126470,
+          "zoom": 110865
+        },
+        {
+          "importMs": 3.7,
+          "readyMs": 220.3,
+          "contrast": 246,
+          "changed": 126470,
+          "zoom": 110865
+        },
+        {
+          "importMs": 3.4,
+          "readyMs": 223.4,
+          "contrast": 246,
+          "changed": 126555,
+          "zoom": 110923
+        },
+        {
+          "importMs": 3.3,
+          "readyMs": 221.2,
+          "contrast": 246,
+          "changed": 126555,
+          "zoom": 110923
+        },
+        {
+          "importMs": 3.1,
+          "readyMs": 215.1,
+          "contrast": 246,
+          "changed": 126555,
+          "zoom": 110923
+        }
+      ],
+      "medianMs": 221.4
+    }
+  }
+}
