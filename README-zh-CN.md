@@ -1,21 +1,23 @@
 # HQRender.js
 
-**轻量级 WebGL 2 渲染器，支持 JavaScript 和 TypeScript。** 导入 GLB，切换材质、布光，直接导出商品图。查看器自带触控和缩放，也可以单独引入 gzip 后 15.2 kB 的渲染核心，接入自己的游戏循环。
+**轻量级 WebGL 2 渲染器，支持 JavaScript 和 TypeScript。** 导入 GLB，切换材质、布光，直接导出商品图。查看器自带触控和缩放，也可以单独引入 gzip 后 22.1 kB 的渲染核心，接入自己的游戏循环。
 
-[下载交互工作台](https://github.com/KevinKE93/hqrender-js/releases/download/v1.0.1/studio.html) · [AI 一键安装](#ai-一键安装与接入) · [在线手表案例](https://watchlab.laoke.ai/) · [镜头实验室](https://github.com/KevinKE93/hqrender-js/releases/download/v1.0.1/hqrender.html) · [English](README.md)
+[交互工作台 · 另存为 studio.html](https://raw.githubusercontent.com/KevinKE93/hqrender-js/f0c244e63e0554949e863a19c0a2072ffddc6fc1/demo/studio.html) · [AI 一键安装](#ai-一键安装与接入) · [在线手表案例](https://watchlab.laoke.ai/) · [镜头实验室](https://github.com/KevinKE93/hqrender-js/releases/download/v1.0.1/hqrender.html) · [English](README.md)
 
 [![同一台音箱的金色、拉丝钢、陶瓷、皮革、玻璃和哑光塑料外壳](benchmarks/screenshots/finishes.png)](docs/MATERIALS.md#start-with-a-preset)
 
 同一机位和 HDR 光照，只切换[六种材质预设](docs/MATERIALS.md#start-with-a-preset)。在工作台里选玻璃，再转动音箱，可以看到电路板和线圈。
 
+**1.1.0 新增** · 创建查看器时传入 `{ ...viewerProfile('auto'), shading: 'cook-torrance', ibl: 'ggx' }` 即可开启 [Cook–Torrance 光照和 GGX 反射](docs/PBR.md)。可按需添加车漆清漆层、局部动态投影、前镜片折射和色散。默认保留经典光照。
+
 ## AI 一键安装与接入
 
-在 Codex、Claude Code 或 Cursor 中打开项目，复制下面整段提示词。已有查看器的项目，可以直接引用 [SDK 速查表](https://raw.githubusercontent.com/KevinKE93/hqrender-js/v1.0.1/llms.txt)，告诉 AI 要改哪个功能。
+在 Codex、Claude Code 或 Cursor 中打开项目，复制下面整段提示词。已有查看器的项目，可以直接引用 [SDK 速查表](https://cdn.jsdelivr.net/npm/hqrender-js@1.1.0/llms.txt)，告诉 AI 要改哪个功能。
 
 ```text
 用当前项目的包管理器安装 hqrender-js@1。
 读取 node_modules/hqrender-js/llms.txt 或
-https://raw.githubusercontent.com/KevinKE93/hqrender-js/v1.0.1/llms.txt
+https://cdn.jsdelivr.net/npm/hqrender-js@1.1.0/llms.txt
 用 viewerProfile('auto') 接入自适应 3D 查看器，加一个下载 PNG 的按钮。
 优先加载项目里的静态 GLB，没有就加本地文件选择器。
 展示加载错误，组件卸载时释放查看器。运行构建，检查模型可见、
@@ -55,7 +57,9 @@ const png = await view.capture({ width: 2400, height: 2400, background: 'transpa
 
 ## HQRender.js 与 Three.js 实测
 
-同一份 GLB 商品模型，查看器 **JS 体积小 82%，旋转时每帧主线程提交耗时低 69%**。计入 GPU 工作和回读后，Three.js 的镜头旋转更快。
+[1.1 GPU 实测](benchmarks/PBR.md) · 在 RX 6900 XT 上，HQRender.js 与 Three.js r188 的 GPU 帧时间中位数分别为混合材质 **0.328 / 0.350 ms**、镜片折射 **0.422 / 0.587 ms**、33 辆赛车 **0.791 / 0.510 ms**。两者渲染流程有差异。1.1 版查看器压缩并 gzip 后为 36.4 kB。
+
+同一份 GLB 商品模型，1.0 版查看器 **JS 体积小 82%，旋转时每帧主线程提交耗时低 69%**。计入 GPU 工作和回读后，Three.js 的镜头旋转更快。
 
 | 实测项目 | HQRender.js 1.0 | Three.js 0.188 |
 | --- | ---: | ---: |

@@ -1,21 +1,23 @@
 # HQRender.js
 
-**A lightweight WebGL 2 renderer for JavaScript and TypeScript.** Load a GLB, change the finish, light the scene and export a product photo. The interactive viewer handles touch and zoom. The 15.2 kB gzipped core also runs inside your game loop.
+**A lightweight WebGL 2 renderer for JavaScript and TypeScript.** Load a GLB, change the finish, light the scene and export a product photo. The interactive viewer handles touch and zoom. The 22.1 kB gzipped core also runs inside your game loop.
 
-[Download the interactive studio](https://github.com/KevinKE93/hqrender-js/releases/download/v1.0.1/studio.html) · [AI setup](#install-with-an-ai-coding-assistant) · [Live watch demo](https://watchlab.laoke.ai/) · [Lens lab](https://github.com/KevinKE93/hqrender-js/releases/download/v1.0.1/hqrender.html) · [中文](https://github.com/KevinKE93/hqrender-js/blob/v1.0.1/README-zh-CN.md)
+[Interactive studio · save as studio.html](https://raw.githubusercontent.com/KevinKE93/hqrender-js/f0c244e63e0554949e863a19c0a2072ffddc6fc1/demo/studio.html) · [AI setup](#install-with-an-ai-coding-assistant) · [Live watch demo](https://watchlab.laoke.ai/) · [Lens lab](https://github.com/KevinKE93/hqrender-js/releases/download/v1.0.1/hqrender.html) · [中文](https://github.com/KevinKE93/hqrender-js/blob/main/README-zh-CN.md)
 
 [![HQRender.js renders the same speaker in gold, brushed steel, ceramic, leather, glass and matte plastic](https://raw.githubusercontent.com/KevinKE93/hqrender-js/v1.0.1/benchmarks/screenshots/finishes.png)](https://github.com/KevinKE93/hqrender-js/blob/v1.0.1/docs/MATERIALS.md#start-with-a-preset)
 
 One camera, one HDR panorama, six [material presets](https://github.com/KevinKE93/hqrender-js/blob/v1.0.1/docs/MATERIALS.md#start-with-a-preset). The speaker has real internal geometry. Choose glass in the studio and rotate it to see the circuit board.
 
+**New in 1.1.0** · Enable [Cook–Torrance lighting and GGX reflections](https://github.com/KevinKE93/hqrender-js/blob/main/docs/PBR.md) with `{ ...viewerProfile('auto'), shading: 'cook-torrance', ibl: 'ggx' }`. Add clearcoat to paint, focus moving shadows, or set refraction and dispersion on a front lens. Classic shading stays on by default.
+
 ## Install with an AI coding assistant
 
-Copy this prompt into Codex, Claude Code or Cursor with your project open. To adapt an existing viewer, attach the [SDK reference](https://raw.githubusercontent.com/KevinKE93/hqrender-js/v1.0.1/llms.txt) and describe the change you want.
+Copy this prompt into Codex, Claude Code or Cursor with your project open. To adapt an existing viewer, attach the [SDK reference](https://cdn.jsdelivr.net/npm/hqrender-js@1.1.0/llms.txt) and describe the change you want.
 
 ```text
 Use this project's package manager to install hqrender-js@1.
 Read node_modules/hqrender-js/llms.txt or
-https://raw.githubusercontent.com/KevinKE93/hqrender-js/v1.0.1/llms.txt
+https://cdn.jsdelivr.net/npm/hqrender-js@1.1.0/llms.txt
 Add a responsive 3D viewer with viewerProfile('auto') and a PNG download button.
 Load an existing static GLB, or add a local file picker if there isn't one.
 Show load errors and dispose the viewer on unmount. Run the build and
@@ -56,7 +58,9 @@ The material reflects at 0.8 × 1.2 = **0.96** of the default strength. [Ambient
 
 ## HQRender.js vs Three.js
 
-On our GLB product page, HQRender.js shipped **82% less JavaScript** and used **69% less main-thread time** to submit a camera orbit. Three.js completed the full orbit frames faster.
+[1.1 GPU measurements](https://github.com/KevinKE93/hqrender-js/blob/main/benchmarks/PBR.md) · On an RX 6900 XT, HQRender.js and Three.js r188 took **0.328 vs 0.350 ms** for the material study, **0.422 vs 0.587 ms** for the refractive lens and **0.791 vs 0.510 ms** for 33 moving cars. Each number is a median GPU frame time. The rendering passes differ. The 1.1 viewer is 36.4 kB minified and gzipped.
+
+On our GLB product page, HQRender.js 1.0 shipped **82% less JavaScript** and used **69% less main-thread time** to submit a camera orbit. Three.js completed the full orbit frames faster.
 
 | Measured workload | HQRender.js 1.0 | Three.js 0.188 |
 | --- | ---: | ---: |

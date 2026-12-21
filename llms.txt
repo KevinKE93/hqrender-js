@@ -22,14 +22,15 @@ const model = await view.load(source);
 ## Configure
 
 - Profiles are auto, compact, balanced and high. Override individual options with { ...viewerProfile('auto'), maxPixels: 1200000 }.
-- In this source checkout only, create the viewer or studio with { shading: 'cook-torrance', ibl: 'ggx' } for physical highlights and prefiltered HDR. Both default to 'classic'. Keep both unset when targeting v1.0.1.
+- In hqrender-js 1.1.0 and later, create the viewer or studio with { shading: 'cook-torrance', ibl: 'ggx' } for physical highlights and prefiltered HDR. Both default to 'classic'. Keep both unset when targeting 1.0.x.
 - For paint use view.setMaterial('paint', { clearcoat: 0.65, clearcoatRoughness: 0.17 }) with Cook-Torrance. Use view.setLighting({ toneMapping: 'filmic', reflectionCompression: 0.2 }) for bright highlights. Compression requires a GGX panorama.
 - Use view.setLighting({ ambient: 0.9, diffuse: 1.1, specular: 0.7, reflection: 1.2 }) for the scene.
 - Import materialPreset from 'hqrender-js'. Use view.setMaterial(id, materialPreset('brushedSteel', { roughness: 0.28 })) with a real material ID such as model.scene.parts[0].material. All parts sharing that ID change.
-- For an existing game loop import createStudio from 'hqrender-js'. Use public package entry points only. Glass uses alpha blending. Model import is static.
+- For an existing game loop import createStudio from 'hqrender-js'. Use public package entry points only. Glass uses alpha blending by default. For a plano-convex front lens with local +Z facing out, set refraction on the glass material with the local backZ coordinate and ior. Model import is static.
 
 ## Reference
 
+- [Physical lighting, clearcoat, reflections and lens controls](https://github.com/KevinKE93/hqrender-js/blob/main/docs/PBR.md)
 - [Viewer, React and plain HTML](https://github.com/KevinKE93/hqrender-js/blob/v1.0.1/docs/VIEWER.md)
 - [Materials](https://github.com/KevinKE93/hqrender-js/blob/v1.0.1/docs/MATERIALS.md)
 - [Inputs and limits](https://github.com/KevinKE93/hqrender-js/blob/v1.0.1/docs/IO.md)

@@ -1,6 +1,6 @@
 # Physical lighting and optics
 
-These options are available in the development source tree. Version 1.0.1 keeps the earlier API. Existing calls continue to use classic shading. Choose the lighting models when you create the studio or viewer. Use material and lighting patches for live adjustments.
+These options are available starting in HQRender.js 1.1.0. Existing calls continue to use classic shading. Choose the lighting models when you create the studio or viewer. Use material and lighting patches for live adjustments.
 
 ## Paint under HDR lighting
 
