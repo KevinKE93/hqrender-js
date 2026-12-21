@@ -197,7 +197,7 @@ function lab() {
         if (!blob) return fail(Error('PNG capture failed'));
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = 'loupe-4k.png'; a.click();
+        a.download = 'hqrender-4k.png'; a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 30000);
       },'image/png');
     } catch (error) { fail(error); }

@@ -1,6 +1,6 @@
-# Loupe · Technical plan
+# HQRender.js · Technical plan
 
-Loupe is an embeddable JavaScript renderer for interactive products, games and websites. The application owns layout, input, time and asset choices. HTML export is an optional distribution format.
+HQRender.js is an embeddable JavaScript renderer for interactive products, games and websites. The application owns layout, input, time and asset choices. HTML export is an optional distribution format.
 
 ## Technical decisions
 

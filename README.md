@@ -1,29 +1,29 @@
-# Loupe
+# HQRender.js
 
-A WebGL 2 renderer for JavaScript applications. Light a product, animate a game asset or place a 3D object over a web page. Your application owns the canvas, input, layout and render loop.
+**High Quality Render for JavaScript.** A compact WebGL 2 SDK for real-time 3D graphics. Light a product, animate a game asset or place a 3D object over a web page. Your application owns the canvas, input, layout and render loop.
 
-[Download the offline lab](https://github.com/KevinKE93/loupe-renderer/releases/download/v0.1.0-alpha.1/loupe.html) · [WatchLab online](https://watchlab.laoke.ai/) · [中文](README.zh-CN.md) · [API](docs/API.md) · [Roadmap](ROADMAP.md)
+[Download the offline lab](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.2/hqrender.html) · [WatchLab online](https://watchlab.laoke.ai/) · [中文](README.zh-CN.md) · [API](docs/API.md) · [Roadmap](ROADMAP.md)
 
 ![Interactive lens with studio lighting, metal controls and an assembly slider](docs/lab.png)
 
-**Alpha 0.1.0-alpha.1** · MIT · ES modules with TypeScript declarations · No runtime dependencies
+**Alpha 0.1.0-alpha.2** · MIT · ES modules with TypeScript declarations · No runtime dependencies
 
 ## Try it
 
-Download [loupe.html](demo/loupe.html) and open it locally in a WebGL 2 browser. Switch scenes, drag to orbit and use the slider to separate parts. Change a finish, move the light, enable transparency or export a 3840 × 2160 PNG. Expand **View live SDK parameters** for the code corresponding to the current controls.
+Download [hqrender.html](demo/hqrender.html) and open it locally in a WebGL 2 browser. Switch scenes, drag to orbit and use the slider to separate parts. Change a finish, move the light, enable transparency or export a 3840 × 2160 PNG. Expand **View live SDK parameters** for the code corresponding to the current controls.
 
 | Sample | Technique |
 | --- | --- |
 | [Lens](examples/lens.js) | Product configurator with an engraved focus ring, material variants and eight movable assemblies |
 | [D20](examples/die.js) | Game item with individually animated faces |
 | [Ribbon](examples/sculpture.js) | Sculptural geometry for a responsive website hero |
-| [WatchLab](https://watchlab.laoke.ai/) | The independently hosted watch experiment that inspired Loupe. Its assets and deployment are separate from this repository. |
+| [WatchLab](https://watchlab.laoke.ai/) | The independently hosted watch experiment that inspired HQRender.js. Its assets and deployment are separate from this repository. |
 
 The first three share [one host application](examples/lab.js). The SDK does not load the examples or install UI, gesture handlers or an animation scheduler.
 
 ## Use the SDK
 
-Clone this repository. The alpha is distributed through GitHub. Import `src/index.js` directly, or install a local checkout into a bundler project with `npm install ../loupe-renderer`. No registry release is required.
+Clone this repository. The alpha is distributed through GitHub. Import `src/index.js` directly, or install a local checkout into a bundler project with `npm install ../hqrender-js`. No registry release is required.
 
 This example runs from the repository root on an HTTP development server. The canvas has a CSS size independent of its drawing buffer.
 

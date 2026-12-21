@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStudio } from '@kevinke93/loupe-renderer';
+import { createStudio } from '@kevinke93/hqrender-js';
 import { camera, validateScene, transform } from '../src/state.js';
 import { createLens } from '../examples/lens.js';
 

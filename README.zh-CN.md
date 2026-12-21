@@ -1,20 +1,20 @@
-# Loupe
+# HQRender.js
 
 面向前端开发者的 WebGL 2 渲染 SDK。适合电商商品展示、游戏道具和网页三维视觉。应用负责界面、输入和帧循环，SDK 负责绘制。
 
-[下载离线实验室](https://github.com/KevinKE93/loupe-renderer/releases/download/v0.1.0-alpha.1/loupe.html) · [WatchLab 在线案例](https://watchlab.laoke.ai/) · [英文文档](README.md) · [API](docs/API.md) · [路线图](ROADMAP.md)
+[下载离线实验室](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.2/hqrender.html) · [WatchLab 在线案例](https://watchlab.laoke.ai/) · [英文文档](README.md) · [API](docs/API.md) · [路线图](ROADMAP.md)
 
 ![镜头的渲染调试界面](docs/lab.png)
 
 ## 先看效果
 
-下载 `demo/loupe.html`，在支持 WebGL 2 的浏览器中打开。切换镜头、二十面骰和金属丝带，可以调整材质、粗糙度、曝光、灯光角度、拆解进度和背景。展开「查看当前 SDK 参数」就能看到对应代码。右上角可导出 4K PNG。
+下载 `demo/hqrender.html`，在支持 WebGL 2 的浏览器中打开。切换镜头、二十面骰和金属丝带，可以调整材质、粗糙度、曝光、灯光角度、拆解进度和背景。展开「查看当前 SDK 参数」就能看到对应代码。右上角可导出 4K PNG。
 
-[WatchLab](https://watchlab.laoke.ai/) 是开发 Loupe 前的独立实验。仓库不包含该站点的品牌资产。仓库中的三个程序化样例直接使用当前 SDK。
+[WatchLab](https://watchlab.laoke.ai/) 是开发 HQRender.js 前的独立实验。仓库不包含该站点的品牌资产。仓库中的三个程序化样例直接使用当前 SDK。
 
 ## 接入应用
 
-当前通过 GitHub 分发。可以直接导入仓库中的 ES 模块，或从相邻目录执行 `npm install ../loupe-renderer` 后从 `@kevinke93/loupe-renderer` 导入。以下代码假设画布已有 CSS 尺寸。
+当前通过 GitHub 分发。可以直接导入仓库中的 ES 模块，或从相邻目录执行 `npm install ../hqrender-js` 后从 `@kevinke93/hqrender-js` 导入。以下代码假设画布已有 CSS 尺寸。
 
 ```js
 import { createStudio } from './src/index.js';

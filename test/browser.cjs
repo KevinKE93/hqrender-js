@@ -1,4 +1,4 @@
-const { chromium } = require('playwright');
+const { chromium, firefox, webkit } = require('playwright');
 const { build } = require('esbuild');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
@@ -7,19 +7,26 @@ const path = require('node:path');
 
 async function main() {
   const win = process.platform === 'win32';
-  const browser = await chromium.launch({
+  const engine = process.argv[2] || 'chromium';
+  const target = { chromium, firefox, webkit }[engine];
+  if (!target) throw Error('Expected chromium, firefox or webkit');
+  const browser = await target.launch({
     headless: true,
-    channel: process.env.BROWSER_CHANNEL || (win ? 'msedge' : undefined),
-    args: ['--mute-audio', '--enable-webgl', ...(win ? ['--use-angle=d3d11'] : [])]
+    ...(engine === 'chromium' ? {
+      channel: process.env.BROWSER_CHANNEL || (win ? 'msedge' : undefined),
+      args: ['--mute-audio', '--enable-webgl', ...(win ? ['--use-angle=d3d11'] : [])]
+    } : {})
   });
+  console.log(engine, browser.version());
   const errors = [];
   try {
     const page = await browser.newPage({ offline: true, locale: 'en-US', viewport: { width: 1220, height: 850 } });
     page.setDefaultTimeout(12000);
     page.on('pageerror', e => errors.push(e.message));
     page.on('request', r => { if (/^https?:/.test(r.url())) errors.push('Unexpected network request'); });
-    await page.goto(pathToFileURL(path.resolve('demo/loupe.html')).href);
-    await page.waitForFunction(() => document.getElementById('stats').textContent.length > 0);
+    await page.goto(pathToFileURL(path.resolve('demo/hqrender.html')).href);
+    await page.waitForFunction(() => document.getElementById('stats').textContent || !document.getElementById('error').hidden);
+    assert.equal(await page.locator('#error').textContent(), '');
     assert.match(await page.locator('#stats').textContent(), /153,356/);
     if (process.env.SCREENSHOT) await page.screenshot({ path: process.env.SCREENSHOT });
     await page.locator('#swatches button').nth(2).click();

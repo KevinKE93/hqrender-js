@@ -1,10 +1,10 @@
 {
-  "name": "@kevinke93/loupe-renderer",
-  "version": "0.1.0-alpha.1",
+  "name": "@kevinke93/hqrender-js",
+  "version": "0.1.0-alpha.2",
   "private": true,
   "type": "module",
   "sideEffects": false,
-  "description": "A canvas-first WebGL 2 product renderer",
+  "description": "High-quality real-time 3D rendering for JavaScript applications with WebGL 2",
   "exports": {
     ".": {
       "types": "./src/index.d.ts",
@@ -33,7 +33,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/KevinKE93/loupe-renderer.git"
+    "url": "git+https://github.com/KevinKE93/hqrender-js.git"
   },
   "main": "./src/index.js",
   "types": "./src/index.d.ts",

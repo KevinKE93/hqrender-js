@@ -1,4 +1,4 @@
-# Measuring Loupe
+# Measuring HQRender.js
 
 ## Reproduce locally
 

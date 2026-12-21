@@ -1,5 +1,5 @@
-import { createStudio, type Scene } from '@kevinke93/loupe-renderer';
-import { decodeScene, encodeScene } from '@kevinke93/loupe-renderer/codec';
+import { createStudio, type Scene } from '@kevinke93/hqrender-js';
+import { decodeScene, encodeScene } from '@kevinke93/hqrender-js/codec';
 
 async function example(canvas: HTMLCanvasElement, scene: Scene) {
   const renderer = createStudio(canvas, { samples: 4, lighting: { background: 'transparent' } });

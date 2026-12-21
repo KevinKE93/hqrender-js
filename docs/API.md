@@ -1,13 +1,13 @@
 # Application integration
 
-Import `createStudio` from `src/index.js` or from a local installation of `@kevinke93/loupe-renderer`. The renderer only needs a browser canvas and WebGL 2. The [declarations](../src/index.d.ts) list all options. There is no dependency on a component framework or a specific scene graph.
+Import `createStudio` from `src/index.js` or from a local installation of `@kevinke93/hqrender-js`. The renderer only needs a browser canvas and WebGL 2. The [declarations](../src/index.d.ts) list all options. There is no dependency on a component framework or a specific scene graph.
 
 ## Mesh input
 
 A scene is a material dictionary and a flat list of indexed triangle meshes. Here is a complete example with no model file.
 
 ```js
-import { createStudio } from '@kevinke93/loupe-renderer';
+import { createStudio } from '@kevinke93/hqrender-js';
 
 const renderer = createStudio(canvas, {
   lighting: { background: 'transparent' },
@@ -76,7 +76,7 @@ Rotation is applied about the local origin in X, Y, Z order. Store vertex positi
 ## Geometry compression
 
 ```js
-import { encodeScene, decodeScene } from '@kevinke93/loupe-renderer/codec';
+import { encodeScene, decodeScene } from '@kevinke93/hqrender-js/codec';
 
 const packed = await encodeScene(scene);       // Uint8Array
 const restored = await decodeScene(packed);   // also accepts ArrayBuffer

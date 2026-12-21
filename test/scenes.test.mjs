@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { encodeScene, decodeScene } from '@kevinke93/loupe-renderer/codec';
+import { encodeScene, decodeScene } from '@kevinke93/hqrender-js/codec';
 import { camera, validateScene, transform } from '../src/state.js';
 import { createDie } from '../examples/die.js';
 import { createSculpture } from '../examples/sculpture.js';
