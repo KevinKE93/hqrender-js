@@ -31,8 +31,9 @@ try {
   await writeFile(join(app,'package.json'),JSON.stringify({type:'module',private:true}));
   npm(['install','--offline','--no-package-lock',join(dist,pkg.filename)],app);
   await copyFile('test/api.ts',join(app,'api.ts'));
+  await copyFile('test/profile.ts',join(app,'profile.ts'));
   run([require.resolve('typescript/bin/tsc'),'--strict','--noEmit','--module','NodeNext',
-    '--target','ES2022','--lib','ES2022,DOM','api.ts'],app);
+    '--target','ES2022','--lib','ES2022,DOM','api.ts','profile.ts'],app);
   const imports = ['','/glb','/codec','/hdr','/io','/formats','/export','/capture','/viewer'].map(path => pkgId+path);
   run(['--input-type=module','-e','for(const id of '+JSON.stringify(imports)+') await import(id)'],app);
   console.log(pkg.filename,pkg.size,'bytes. Isolated npm install, imports and strict TypeScript passed.');

@@ -21,6 +21,20 @@ export interface InteractionQuality {
   /** Delay before redrawing at normal quality, in milliseconds. Defaults to 150. */
   settleMs?: number;
 }
+export type ViewerProfileName = 'auto' | 'compact' | 'balanced' | 'high';
+export interface ViewerProfileHints {
+  /** Approximate device memory in GiB. */
+  deviceMemory?: number;
+  /** Number of logical processors. */
+  hardwareConcurrency?: number;
+  /** Whether the primary pointing device has coarse accuracy. */
+  coarsePointer?: boolean;
+}
+export interface ViewerProfile extends Pick<Quality, 'maxPixels' | 'samples' | 'occlusion' | 'shadowMapSize'> {
+  interactionQuality: Required<InteractionQuality>;
+}
+/** Returns fresh, overridable viewer options. Explicit hints replace all browser hints. */
+export function viewerProfile(name?: ViewerProfileName, hints?: ViewerProfileHints): ViewerProfile;
 export interface ViewerOptions extends Options {
   /** The optional viewer handles orbit, wheel and pinch by default. */
   controls?: boolean | Controls;

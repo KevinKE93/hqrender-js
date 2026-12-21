@@ -4,7 +4,7 @@ Use `createViewer` when the page needs a camera, pointer controls and redraws on
 
 ## Plain HTML
 
-Save [hqrender.js](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.6/hqrender.js) next to this page and serve both over HTTP(S). No build step is needed. File input stays on the device. If you enable `worker: true`, also serve [decode.worker.js](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.6/decode.worker.js) next to the module.
+Save [hqrender.js](https://github.com/KevinKE93/hqrender-js/releases/download/v1.0.0/hqrender.js) next to this page and serve both over HTTP(S). No build step is needed. File input stays on the device. If you enable `worker: true`, also serve [decode.worker.js](https://github.com/KevinKE93/hqrender-js/releases/download/v1.0.0/decode.worker.js) next to the module.
 
 ```html
 <!doctype html>
@@ -73,6 +73,33 @@ view.fit({ yaw: 15 });
 ```
 
 The application supplies the smaller model. The viewer loads it first and waits for it to succeed before starting the full asset. Provide matching pivots, framing and scale. For a single asset, omit `preview`. Preview and final replacement are separate operations. A failed final load leaves the last successful model in place. Errors reject `load()`. Progress events refer to the full source. `onError` handles scheduled drawing errors.
+
+## Choose a device budget
+
+Use `viewerProfile()` to opt into a starting budget. Calling `createViewer(canvas)` alone preserves the full default quality and leaves interaction limits off. All profiles require WebGL 2.
+
+```js
+import { createViewer, viewerProfile } from 'hqrender-js/viewer';
+
+const profile = viewerProfile('auto');
+const view = createViewer(canvas, {
+  ...profile,
+  samples: 0, // Optional per-setting override
+  interactionQuality: { ...profile.interactionQuality, settleMs: 200 }
+});
+```
+
+| Profile | Pixel limit | MSAA limit | Contact shading | Moving pixels |
+| --- | ---: | ---: | --- | ---: |
+| `compact` | 900,000 | Off | Off | 450,000 |
+| `balanced` | 2,100,000 | 2× | On | 1,000,000 |
+| `high` | 8,400,000 | 4× | On | 1,500,000 |
+
+Each profile returns fresh settings, disables shadow maps and limits built-in gestures to zero MSAA and no contact shading. The default recovery delay is 150 ms. Device limits still apply. Check `view.render().samples` for the actual sample count. Pixel limits constrain drawing buffers. Complex meshes and large textures can still consume substantial memory.
+
+`auto` checks local hints once. Up to 4 GiB of reported memory or up to four logical processors selects `compact`. At least 8 GiB **and** eight processors with a non-coarse primary pointer selects `high`. The remaining cases use `balanced`, including when no hints are available. The SDK does not query GPU identities, store these hints or transmit them. For a known target use a named profile. For reproducible selection, pass `viewerProfile('auto', { deviceMemory: 4, hardwareConcurrency: 8, coarsePointer: true })`. This object fully replaces browser hints.
+
+Run `node test/portable.mjs` for an offline Chromium software check. In Edge 159 with ANGLE SwiftShader and an emulated 390 × 700 CSS viewport at DPR 3, the 85,546-triangle speaker used 708 × 1270 pixels in `compact` and 500 × 898 while dragging. The `balanced` profile used 1081 × 1941 pixels with no MSAA because this backend only exposed 4×. The `high` profile used 1170 × 2100 with 4× MSAA. The test checks pixels, touch input and recovery. Physical phone performance requires separate device tests.
 
 ## Keep interaction responsive
 

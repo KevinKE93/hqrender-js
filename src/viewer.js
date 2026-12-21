@@ -5,6 +5,45 @@ import { camera as validateCamera, number, quality } from './state.js';
 import { captureImage, capturePixels } from './capture.js';
 import { orbit } from './controls.js';
 
+// A hint object is a complete input. Tests and server-side callers never need
+// to mock browser globals or create a graphics context to choose a budget.
+function autoProfile(hints) {
+  if (hints === undefined) {
+    if (typeof window === 'undefined') return 'balanced';
+    hints = {
+      deviceMemory:window.navigator.deviceMemory,
+      hardwareConcurrency:window.navigator.hardwareConcurrency,
+      coarsePointer:window.matchMedia?.('(pointer: coarse)').matches
+    };
+  }
+  if (!hints || typeof hints !== 'object' || Array.isArray(hints)) throw TypeError('Expected viewer profile hints');
+  const {deviceMemory,hardwareConcurrency,coarsePointer} = hints;
+  if (deviceMemory !== undefined && !(Number.isFinite(deviceMemory) && deviceMemory > 0))
+    throw RangeError('Invalid deviceMemory');
+  if (hardwareConcurrency !== undefined && !(Number.isSafeInteger(hardwareConcurrency) && hardwareConcurrency > 0))
+    throw RangeError('Invalid hardwareConcurrency');
+  if (coarsePointer !== undefined && typeof coarsePointer !== 'boolean') throw TypeError('Invalid coarsePointer');
+  if (deviceMemory <= 4 || hardwareConcurrency <= 4) return 'compact';
+  if (deviceMemory >= 8 && hardwareConcurrency >= 8 && coarsePointer === false) return 'high';
+  return 'balanced';
+}
+
+export function viewerProfile(name = 'auto', hints) {
+  if (name === 'auto') name = autoProfile(hints);
+  function budget(maxPixels,samples,occlusion,movingPixels) {
+    return {
+      maxPixels, samples, occlusion, shadowMapSize:0,
+      interactionQuality:{maxPixels:movingPixels, samples:0, occlusion:false, settleMs:150}
+    };
+  }
+  switch (name) {
+    case 'compact': return budget(900_000,0,false,450_000);
+    case 'balanced': return budget(2_100_000,2,true,1_000_000);
+    case 'high': return budget(8_400_000,4,true,1_500_000);
+    default: throw RangeError('Unknown viewer profile');
+  }
+}
+
 export function createViewer(canvas, options = {}) {
   const studio = createStudio(canvas, options);
   const win = canvas.ownerDocument.defaultView;
