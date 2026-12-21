@@ -1,114 +1,113 @@
 # HQRender.js
 
-**High-quality 3D rendering for JavaScript.** A compact, dependency-free WebGL 2 SDK. Light a product, animate a game asset or place a 3D object over a web page. Your application owns the canvas, input, layout and render loop.
+**High-quality 3D rendering for JavaScript.** Embed an interactive product viewer, animate a game item or layer a transparent 3D scene over a website. The WebGL 2 renderer runs on demand, has no runtime dependencies and includes TypeScript declarations.
 
-[Install the SDK](#use-the-sdk) · [Download the offline lab](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.2/hqrender.html) · [WatchLab online](https://watchlab.laoke.ai/) · [中文](README.zh-CN.md) · [API](docs/API.md) · [Roadmap](ROADMAP.md)
+[Install](#use-the-sdk) · [Plain HTML and React](docs/VIEWER.md) · [Download the lab](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.3/hqrender.html) · [WatchLab online](https://watchlab.laoke.ai/) · [中文](README.zh-CN.md) · [Roadmap](ROADMAP.md)
 
 ![Interactive lens with studio lighting, metal controls and an assembly slider](docs/lab.png)
 
-**0.1.0-alpha.2** · MIT · ES modules with TypeScript declarations · No runtime dependencies
-
-## Try it
-
-Download [hqrender.html](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.2/hqrender.html) and open it locally in a WebGL 2 browser. Choose **Open GLB** to render a self-contained static model on your device. No file is uploaded. Switch scenes, drag to orbit and use the slider to separate parts. Change a finish, move the light, enable transparency or export a 3840 × 2160 PNG. Expand **View live SDK parameters** for the code corresponding to the current controls.
-
-| Sample | Technique |
-| --- | --- |
-| [Lens](examples/lens.js) | Product configurator with an engraved focus ring, material variants and eight movable assemblies |
-| [D20](examples/die.js) | Game item with individually animated faces |
-| [Ribbon](examples/sculpture.js) | Sculptural geometry for a responsive website hero |
-| [WatchLab](https://watchlab.laoke.ai/) | The independently hosted watch experiment that inspired HQRender.js. Its assets and deployment are separate from this repository. |
-
-The first three share [one render lab](examples/lab.js). The SDK does not load the examples or install UI, gesture handlers or an animation scheduler.
-
-### Bring your own UI
-
-[Download the integration examples](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.2/integrations.html) · [Read the host code](examples/hosts/hosts.js)
-
-Change a product finish to trigger a single redraw, run a die in the host game loop, and drive a transparent canvas from page scroll. Each canvas suspends work off screen.
-
-![Storefront, game and scroll integration examples](docs/integrations.png)
+**0.1.0-alpha.3** · MIT · ES modules · [Measurements](docs/PERFORMANCE.md)
 
 ## Use the SDK
 
-Install the SDK from the GitHub release in a JavaScript project with a bundler. The package is not published on the npm registry.
+Install the versioned package from GitHub Releases. The package is not published on the npm registry.
 
 ```sh
-npm install https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.2/kevinke93-hqrender-js-0.1.0-alpha.2.tgz
+npm install https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.3/kevinke93-hqrender-js-0.1.0-alpha.3.tgz
 ```
+
+Give the canvas a CSS size, such as `width:100%; height:420px`. Here `file` is a File from an input. You can also pass a URL like `'/models/product.glb'`.
+
+```js
+import { createViewer } from '@kevinke93/hqrender-js/viewer';
+
+const view = createViewer(canvas, { samples: 4 });
+const model = await view.load(file);
+view.setLighting({ rotation: 28, exposure: 1.1 });
+view.setMaterial(model.scene.parts[0].material, { roughness: 0.24 });
+const png = await view.capture({ width: 1600, background: 'transparent' });
+// Call view.dispose() on unmount.
+```
+
+Without a build step, download [hqrender.js](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.3/hqrender.js) and import `{ createViewer }` from `'./hqrender.js'` on an HTTP(S) page. For background decoding, place [decode.worker.js](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.3/decode.worker.js) beside it and enable `worker: true`. Start with the [tested HTML example](docs/VIEWER.md#plain-html).
+
+## Choose your level of control
+
+| Goal | Import from `@kevinke93/hqrender-js` | Guide |
+| --- | --- | --- |
+| Drag, zoom, fit and replace models with automatic cleanup | `/viewer` | [Viewer and React lifecycle](docs/VIEWER.md) |
+| Own the canvas, timing, camera and typed geometry | Package root | [Renderer API](docs/API.md) |
+| Load a URL, File, Blob, ArrayBuffer, Uint8Array or scene | `/io` | [Progress, cancellation and workers](docs/IO.md) |
+| Decode a known format directly | `/glb` or `/formats` | [GLB](docs/GLB.md) · [glTF JSON and OBJ](docs/FORMATS.md) |
+| Export PNG, JPEG, WebP, a canvas or RGBA pixels | `/capture` | [Product shots](docs/OUTPUT.md#product-shots) |
+| Export the current pose with embedded PNG textures | `/export` | [Static GLB writer](docs/OUTPUT.md#export-the-edited-model) |
+| Pack or unpack compact SGL geometry | `/codec` | [Codec and precision](docs/API.md#geometry-compression) |
+
+The renderer supports 12 surface styles, [five material maps](docs/MATERIALS.md), adjustable studio lighting, depth-based contact shading, transparent backgrounds and hardware-dependent MSAA. Set the pixel budget and quality independently of the export size. The core alone is about 9 kB minified and gzipped. The viewer entry including the renderer and loaders is about 23 kB. The worker is optional and measured separately.
+
+### Own the render loop
 
 ```js
 import { createStudio } from '@kevinke93/hqrender-js';
-import { decodeGLB } from '@kevinke93/hqrender-js/glb';
+import { loadModel } from '@kevinke93/hqrender-js/io';
 
-const asset = await decodeGLB(await file.arrayBuffer());
-const view = createStudio(canvas, { camera: asset.camera });
-view.setScene(asset.scene);
-view.render();
-// On unmount, call view.dispose() and then asset.dispose().
+const asset = await loadModel('/assets/item.sgl');
+const studio = createStudio(canvas, { camera: asset.camera });
+studio.setScene(asset.scene);
+const part = asset.scene.parts[0];
+
+// Call from the host's update loop.
+function draw(seconds) {
+  studio.setTransform(part.id, { rotation: [0, seconds * 30, 0] });
+  return studio.render();
+}
+// At teardown call studio.dispose() and then asset.dispose().
 ```
 
-Here `canvas` is a sized HTML canvas and `file` is a local GLB File. See [GLB import](docs/GLB.md) for supported features, warnings and error recovery.
+## Try the demos
 
-### Run the lens example from source
+Open [hqrender.html](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.3/hqrender.html) locally. **Open model** reads a file on the device. Drag to orbit, separate the sample parts, change materials or lighting, and export a 4K image, a square PNG or a 3D file. **View live SDK parameters** shows the calls for the current settings.
 
-This example runs from the repository root on an HTTP development server. The canvas has a CSS size independent of its drawing buffer.
+| Sample | Technique |
+| --- | --- |
+| [Lens](examples/lens.js) | Product configurator with an engraved focus ring and eight movable assemblies |
+| [D20](examples/die.js) | Game item with individually animated faces |
+| [Ribbon](examples/sculpture.js) | Sculptural geometry for a responsive website |
+| [WatchLab](https://watchlab.laoke.ai/) | Independently hosted watch experiment that inspired the SDK. Its assets and deployment are separate. |
 
-```html
-<canvas id="product" style="width:100%;height:420px"></canvas>
-<script type="module">
-  import { createStudio } from './src/index.js';
-  import { createLens } from './examples/lens.js';
+[Download the integration demos](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.3/integrations.html) · [Read the host code](examples/hosts/hosts.js)
 
-  const canvas = document.querySelector('#product');
-  const lens = createLens();
-  const view = createStudio(canvas, { camera: lens.camera(0), samples: 4 });
-  view.setScene(lens.scene);
-  view.setMaterial('barrel', { color: [0.04, 0.09, 0.24], roughness: 0.24 });
-  view.setLighting({ rotation: 28, exposure: 1.1 });
-  view.render();
+Change a product finish to trigger one redraw, run a die in a game loop, or control a transparent scene through page scroll. Each canvas suspends work off screen.
 
-  const observer = new ResizeObserver(() => {
-    if (!canvas.clientWidth || !canvas.clientHeight) return;
-    view.resize(canvas.clientWidth, canvas.clientHeight, devicePixelRatio);
-    view.render();
-  });
-  observer.observe(canvas);
-  // On unmount, call observer.disconnect() and view.dispose().
-</script>
-```
+![Storefront, game and scroll integration examples](docs/integrations.png)
 
-For your own models, provide indexed triangle meshes with typed arrays. The [API guide](docs/API.md) covers the data format, dynamic transforms, transparent compositing, textures, and the separate geometry codec.
+## Scope of this alpha
 
-## What fits today
-
-- Real-time analytic studio reflections, 12 surface styles, optional base colour maps, depth-based contact shading and hardware-dependent MSAA.
-- Independent control of camera, light intensity, material finish, pose, pixel budget, background and drawing cadence.
-- Optional [geometry codec](src/codec.js) with quantized positions and normals, exact UVs and indices, and native gzip streams.
-- An original sample lens with 153,356 triangles. Its geometry buffers take 5,047,176 bytes before packing and about 265 kB after packing. Geometry varies by model. This comparison excludes external textures, sound and animation code.
-
-The optional [GLB reader](docs/GLB.md) loads static triangles, node transforms and embedded PNG/JPEG base colour maps. Animation clips are ignored with a warning. Skinning, physics, ray tracing and accurate refraction are outside this alpha. Use it for visual presentation. Validate on the browsers and devices you plan to support.
+- GLB and glTF JSON support self-contained static models. Animation clips are ignored with a warning. OBJ retains material names and skips external MTL libraries. The SDK uses UV0 and approximates blended glass. Skinning and accurate refraction are outside this alpha.
+- SGL stores geometry and material parameters with quantized positions and normals. The original lens has 153,356 triangles. Its 5,047,176 bytes of geometry become about 265 kB with metadata. This result depends on the mesh and excludes textures, sound and application code.
+- The viewer can load a smaller preview supplied by the application before the full asset. Your app owns hosting, UI and any animation logic. The core adds no automatic input handlers or frame loop.
 
 ## Develop
 
-Use Node.js 22 or later. Browser tests use installed Edge on Windows and Playwright Chromium elsewhere. Set `BROWSER_CHANNEL` to select a different installed Chromium channel.
+Use Node.js 22 or later. Browser tests use Edge on Windows and Playwright Chromium elsewhere. Set `BROWSER_CHANNEL` for another installed Chromium channel.
 
 ```sh
 npm ci
 npm test
 npm run check:types
 npm run build:demo
-# Install Playwright Chromium if your platform needs it.
+# Install Chromium if your platform needs it.
 # npx playwright install chromium
 npm run test:browser
-# Optional cross-engine regression
+npm run test:package
+# Optional cross-engine coverage
 npx playwright install firefox webkit
 npm run test:engines
 npm run measure
 ```
 
-[Measurements](docs/PERFORMANCE.md) describe the workload and what the timing numbers mean. Build tools are development-only. The generated HTML is optional.
+`npm run build:sdk` creates the two browser files in `dist/`. `test:package` also builds them, installs the tarball in a temporary project, checks TypeScript and exercises the examples in a browser. See [the measurement protocol](docs/PERFORMANCE.md) and the [roadmap](ROADMAP.md).
 
 ## Authors
 
-**[KevinKE93](https://github.com/KevinKE93)** and **OpenAI Codex** (AI collaborator). See [MIT license](LICENSE).
+**[KevinKE93](https://github.com/KevinKE93)** and **OpenAI Codex** (AI collaborator). See the [MIT license](LICENSE).

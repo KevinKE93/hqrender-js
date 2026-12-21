@@ -2,20 +2,31 @@
 
 ## Reproduce locally
 
-Run `npm ci`, `npm run measure`, `npm run build:demo` and `npm run test:browser`. The resource budgets in the roadmap are targets for the sample workloads. Hardware, drivers, OS power modes, display refresh and browser settings affect the results.
+Run `npm ci`, `npm run measure`, `npm run build:demo`, `npm run test:browser` and `npm run test:package`. The resource budgets in the roadmap are targets for the sample workloads. Hardware, drivers, OS power modes, display refresh and browser settings affect the results.
 
 ## Geometry and bundle size
 
-The reference run used Node.js 26 on Windows. The measurement script minifies each entry point separately with esbuild and uses gzip level 9. Development tools, examples and artwork are excluded from entry point sizes.
+The reference run used Node.js 26 on Windows. The measurement script minifies each entry point separately with esbuild and uses gzip level 9. Development tools, examples and artwork are excluded from entry point sizes. Each entry includes its imports. Several share code, so adding these numbers would overcount.
+
+| Entry point in 0.1.0-alpha.3 | Minified bytes | Gzip bytes |
+| --- | ---: | ---: |
+| Renderer | 21,968 | 8,971 |
+| Geometry codec | 6,277 | 2,751 |
+| GLB reader | 12,253 | 5,303 |
+| glTF JSON and OBJ | 19,378 | 8,213 |
+| Model loader | 32,109 | 12,833 |
+| Image capture | 1,916 | 946 |
+| GLB writer | 7,721 | 3,423 |
+| Viewer including the core, loader, controls and capture | 57,799 | 22,766 |
+| Optional module worker | 28,462 | 11,390 |
+
+For direct browser use, `npm run build:sdk` includes the license and targets ES2022. Its complete browser module is 65,379 bytes (25,782 gzip). Its separately served worker is 29,561 bytes (12,111 gzip). A web server must enable compression to deliver compressed bytes.
 
 | Measurement | Reference result |
 | --- | ---: |
-| Renderer, minified and gzip-compressed | about 7.4 kB |
-| Optional codec, minified and gzip-compressed | about 2.7 kB |
-| Optional GLB module, minified and gzip-compressed | about 5.1 kB |
 | Lens, visible triangles | 153,356 |
 | Lens, source typed arrays | 5,047,176 bytes |
-| Lens, SGL including material and part metadata | about 265 kB |
+| Lens, SGL including material and part metadata | 265,180 bytes |
 | Geometry compression ratio | about 19× |
 | Maximum absolute position component error | 0.000407 model units or less |
 | Maximum absolute normal component error | 0.003938 or less |
@@ -28,6 +39,10 @@ The measurement command times a single encode, the first decode and the median o
 
 The browser test packs and restores the lens, submits 49 geometry draws and a composite pass, and animates the camera at 1920 × 1080 with contact shading. The harness requests up to four samples and reports the actual count. It discards 20 warm-up frames and reports the median and 95th percentile of 60 requestAnimationFrame intervals.
 
-These are browser scheduling intervals. They include display pacing and cannot be interpreted as isolated GPU time or guaranteed FPS. The 4K check is a separate PNG export at 3840 × 2160. It does not establish 4K animation performance. ## Compatibility checks
+These are browser scheduling intervals. They include display pacing and cannot be interpreted as isolated GPU time or guaranteed FPS. The 4K check is a separate PNG export at 3840 × 2160. It does not establish 4K animation performance.
 
-The 0.1.0-alpha.2 suite ran on Windows with Edge (Chromium), Playwright Firefox and Playwright WebKit. Each browser ran the same scene, 4K export, local GLB import, invalid input recovery, host controls, resource lifetime and rendering checks. The narrow layout check uses a resized browser window. Playwright WebKit is a separate test runtime. Native Safari, real touch hardware, mobile browsers and integrated GPUs still require device testing.
+## Compatibility checks
+
+The 0.1.0-alpha.3 suite ran on Windows with Edge 159, Playwright Firefox 162 and Playwright WebKit 27.2. Each ran the same scene, 4K export, local imports, invalid input recovery, model replacement, context restoration, material map, worker transfer, image encoding and rendering checks. Khronos glTF Validator checked generated files including the lens and a textured triangle. The distribution test uses Chromium to exercise the installed package, a consumer bundle, the native module and the HTML starter on loopback.
+
+The narrow layout check uses a resized browser window. Playwright WebKit is a separate test runtime. Native Safari, real touch hardware, mobile browsers and integrated GPUs still require device testing.
