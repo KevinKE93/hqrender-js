@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>HQRender.js · Scene studio</title>
+  <link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="-19 -19 38 38" aria-hidden="true">
+      <circle r="16"/><ellipse rx="12.5" ry="8.2" transform="rotate(-42)"/><circle r="4.5"/>
+    </svg>
+    <b>HQRender.js</b><span>Studio</span>
+  </div>
+  <nav aria-label="Scene">
+    <button data-scene="speaker" aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><circle cx="9" cy="12" r="4"/><path d="M16 10h2m-2 4h2"/></svg>
+      Speaker
+    </button>
+    <button data-scene="orrery" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="12" ry="3" transform="rotate(-32 12 12)"/></svg>
+      Orrery
+    </button>
+    <button data-scene="arcade" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 10 2-5h12l2 5 2 2v6H2v-6l2-2Zm0 0h16M5 14h2m10 0h2M5 18v2m14-2v2"/></svg>
+      Arcade
+    </button>
+  </nav>
+  <button id="reset" title="Reset this scene and camera">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 2 8"/></svg>
+    Reset
+  </button>
+</header>
+<main>
+  <section class="preview" aria-label="Live preview">
+    <div class="stage">
+      <canvas tabindex="0" aria-label="3D scene" aria-describedby="hint"></canvas>
+      <span id="hint"></span>
+      <p id="message" role="alert" hidden></p>
+    </div>
+    <footer aria-label="Latest render">
+      <span><b id="pixels">—</b> px</span>
+      <span><b id="triangles">—</b> triangles</span>
+      <span id="samples"></span>
+    </footer>
+  </section>
+  <aside aria-label="Scene settings">
+    <div class="title">
+      <small id="category"></small>
+      <h1></h1>
+    </div>
+    <section id="surface">
+      <h2>Shell material <span id="finish"></span></h2>
+      <div id="materials" role="group" aria-label="Shell material">
+        <button data-material="gold" aria-label="Gold"></button>
+        <button data-material="brushedSteel" aria-label="Brushed steel"></button>
+        <button data-material="ceramic" aria-label="Ceramic"></button>
+        <button data-material="leather" aria-label="Leather"></button>
+        <button data-material="glass" aria-label="Glass"></button>
+        <button data-material="mattePlastic" aria-label="Matte plastic"></button>
+      </div>
+      <label id="mesh" hidden>Shell triangles
+        <select id="segments">
+          <option value="16">224</option>
+          <option value="64">3,968</option>
+          <option value="128">16,128</option>
+          <option value="256">65,024</option>
+          <option value="512">261,120</option>
+        </select>
+      </label>
+    </section>
+    <section id="drive" hidden>
+      <h2>Camera path <span id="time"></span></h2>
+      <div class="timeline">
+        <button id="play">Play</button>
+        <input type="range" aria-label="Race time in seconds" id="seek" min="0" max="6" step="0.01" value="0">
+      </div>
+    </section>
+    <section id="lighting">
+      <label>Environment
+        <select id="environment">
+          <option value="gallery">Gallery HDR</option>
+          <option value="dusk">Dusk HDR</option>
+          <option value="studio">Studio</option>
+        </select>
+      </label>
+      <div id="sliders"></div>
+    </section>
+    <section>
+      <label>Quality
+        <select id="quality">
+          <option value="auto">Auto</option>
+          <option value="compact">Compact</option>
+          <option value="balanced">Balanced</option>
+          <option value="high">High</option>
+        </select>
+      </label>
+      <details>
+        <summary>SDK settings</summary>
+        <pre><code id="snippet"></code></pre>
+      </details>
+    </section>
+  </aside>
+</main>
+<script type="module" src="./studio.js"></script>
+</body>
+</html>

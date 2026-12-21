@@ -1,0 +1,278 @@
+import { createStudio, materialPreset } from '../../src/index.js';
+import { viewerProfile } from '../../src/viewer.js';
+import { orbit } from '../../src/controls.js';
+import { createSpeaker } from '../finishes.js';
+import { createGallery } from '../lighting.js';
+import { createOrrery } from '../orrery.js';
+import { createArcade } from '../arcade.js';
+
+const $ = selector => document.querySelector(selector);
+const canvas = $('canvas');
+const controls = ['ambient', 'diffuse', 'specular', 'reflection'];
+const scenes = {
+  speaker: { title: 'Desktop speaker', category: '01 / Product', material: 'gold',
+    lighting: { rotation: -4, key: .95, fill: .53, rim: .63, ambient: 1.1, diffuse: .95, specular: .88, reflection: 1.08 } },
+  orrery: { title: 'Celestial orrery', category: '02 / Geometry', material: 'glass',
+    lighting: { rotation: 0, key: 1, fill: 1, rim: 1, ambient: 1, diffuse: 1, specular: 1, reflection: 1 } },
+  arcade: { title: 'Night shift', category: '03 / Motion',
+    lighting: { rotation: 0, key: 1, fill: 1, rim: 1, ambient: 1, diffuse: 1, specular: 1, reflection: .16 } }
+};
+
+// Local HDR panoramas. Generate the second rig only if the user selects it.
+function dusk() {
+  const map = createGallery();
+  const { data, width, height } = map;
+  for (let y = 0, i = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const sky = Math.exp(-(((y + .5) / height - .54) ** 2) * 180);
+    const side = Math.max(0, Math.sin((x + .5) / width * Math.PI * 2));
+    data[i] = data[i] * (.1 + side * 2) + sky * 1.8;
+    data[i+1] = data[i+1] * (.18 + side * .32) + sky * .28;
+    data[i+2] = data[i+2] * (1.4 - side * 1.26) + sky * .11;
+    i += 3;
+  }
+  return map;
+}
+
+function message(text) {
+  $('#message').textContent = text;
+  $('#message').hidden = !text;
+  $('header').inert = $('aside').inert = !!text;
+}
+
+function start() {
+  const studio = createStudio(canvas);
+  const environments = { gallery: createGallery(), studio: null };
+  const seek = $('#seek');
+  const profile = $('#quality');
+  const count = new Intl.NumberFormat('en-US');
+  let budget = viewerProfile(profile.value);
+  let current, material, race, cars, releaseOrbit;
+  let frame = 0, playing = false, seconds = 0, previous = 0, lost = false;
+  let aspectScale = 1, baseDistance, moving = false, settle;
+
+  function requestDraw() {
+    if (!frame && !lost && !document.hidden) frame = requestAnimationFrame(draw);
+  }
+
+  function quality() {
+    const { interactionQuality, ...still } = budget;
+    const { maxPixels, samples, occlusion } = interactionQuality;
+    studio.setQuality(playing || moving ? { maxPixels, samples, occlusion } : still);
+    requestDraw();
+  }
+
+  function move(camera) {
+    studio.setCamera(camera);
+    if (!moving) {
+      moving = true;
+      quality();
+    } else requestDraw();
+    clearTimeout(settle);
+    settle = setTimeout(() => { moving = false; quality(); }, budget.interactionQuality.settleMs);
+  }
+
+  function playback(on) {
+    if (on && seconds >= Number(seek.max)) seconds = 0;
+    playing = on;
+    previous = 0;
+    $('#play').textContent = on ? 'Pause' : 'Play';
+    quality();
+  }
+
+  function track(input) {
+    input.style.setProperty('--value', (100 * input.valueAsNumber / input.max) + '%');
+  }
+
+  function draw(now) {
+    frame = 0;
+    if (lost) return;
+    if (race) {
+      if (playing) {
+        if (previous) seconds = Math.min(Number(seek.max), seconds + (now - previous) / 1000);
+        previous = now;
+        if (seconds >= Number(seek.max)) playback(false);
+      }
+      seek.value = seconds;
+      track(seek);
+      $('#time').textContent = seconds.toFixed(2) + ' s';
+      const { camera, traffic } = race.pose(seconds * 60);
+      studio.setCamera(camera);
+      for (const { id, car } of cars) studio.setTransform(id, traffic[car]);
+    }
+    const { width, height, triangles, samples } = studio.render();
+    $('#pixels').textContent = width + ' × ' + height;
+    $('#triangles').textContent = count.format(triangles);
+    $('#samples').textContent = samples ? samples + '× MSAA' : 'MSAA off';
+    if (playing) requestDraw();
+  }
+
+  function resize() {
+    const { clientWidth: w, clientHeight: h } = canvas;
+    if (!w || !h) return;
+    studio.resize(w, h, devicePixelRatio);
+    if (!race) {
+      const factor = Math.max(1, (current === 'speaker' ? 1.33 : 1) * h / w);
+      studio.setCamera({ distance: studio.getSettings().camera.distance * factor / aspectScale });
+      aspectScale = factor;
+    }
+    requestDraw();
+  }
+
+  function globe() {
+    const { scene, camera } = createOrrery(materialPreset(material), Number($('#segments').value));
+    // The fixed cyclorama would block views from behind the globe.
+    scene.parts = scene.parts.filter(part => part.id !== 'sweep');
+    studio.setScene(scene);
+    requestDraw();
+    return { ...camera, fov: 31, target: [0, .95, 0] };
+  }
+
+  function settings() {
+    const code = ["const profile = viewerProfile('" + profile.value + "');", 'studio.setQuality(profile);'];
+    if (!race) code.push("studio.setMaterial('shell',\n  materialPreset('" + material + "'));");
+    const rig = { gallery: 'createGallery()', dusk: 'dusk()', studio: 'null' };
+    code.push('studio.setLighting({');
+    code.push('  environment: ' + rig[$('#environment').value] + ',');
+    for (const key of controls) code.push('  ' + key + ': ' + $('#' + key).value + ',');
+    code.push('});');
+    $('#snippet').textContent = code.join('\n');
+  }
+
+  function swatches() {
+    for (const button of document.querySelectorAll('[data-material]')) {
+      const selected = button.dataset.material === material;
+      button.setAttribute('aria-pressed', selected);
+      if (selected) $('#finish').textContent = button.ariaLabel;
+    }
+  }
+
+  function environment() {
+    const name = $('#environment').value;
+    if (name === 'dusk') environments.dusk ??= dusk();
+    studio.setLighting({ environment: environments[name] });
+    requestDraw();
+  }
+
+  function select(name) {
+    clearTimeout(settle);
+    moving = false;
+    playback(false);
+    seconds = 0;
+    releaseOrbit?.();
+    current = name;
+    const scene = scenes[name];
+    material = scene.material;
+    race = name === 'arcade' ? createArcade() : null;
+    cars = race?.scene.parts.filter(part => part.car >= 0);
+    $('#category').textContent = scene.category;
+    $('h1').textContent = scene.title;
+    $('#mesh').hidden = name !== 'orrery';
+    $('#drive').hidden = !race;
+    $('#surface').hidden = !!race;
+    $('#segments').value = '128';
+    $('#environment').value = race ? 'studio' : 'gallery';
+    $('#hint').textContent = race ? '' : 'Drag to orbit · Scroll or pinch to zoom';
+    canvas.tabIndex = race ? -1 : 0;
+    canvas.setAttribute('aria-label', race ? scene.title : scene.title + '. Arrow keys to orbit, plus or minus to zoom.');
+    for (const b of document.querySelectorAll('[data-scene]')) b.setAttribute('aria-pressed', b.dataset.scene === name);
+    studio.setLighting({ ...scene.lighting, background: race ? [.08, .06, .25] : 'transparent' });
+    environment();
+    for (const key of controls) {
+      const input = $('#' + key);
+      input.value = scene.lighting[key];
+      input.labels[0].querySelector('span').textContent = input.valueAsNumber.toFixed(2);
+      track(input);
+    }
+    if (race) {
+      studio.setScene(race.scene);
+    } else {
+      let camera;
+      if (name === 'speaker') {
+        studio.setScene(createSpeaker(materialPreset(material)));
+        camera = { target: [0,-4,2], distance: 470, yaw: 29, pitch: 20, fov: 18 };
+      } else camera = globe();
+      studio.setCamera({ ...camera, roll: 0 });
+      baseDistance = camera.distance;
+      aspectScale = 1;
+      releaseOrbit = orbit(canvas, studio, move, { minDistance: camera.distance / 2, maxDistance: camera.distance * 4 });
+      swatches();
+    }
+    settings();
+    resize();
+  }
+
+  for (const key of controls) {
+    const label = document.createElement('label');
+    label.textContent = key[0].toUpperCase() + key.slice(1);
+    const output = document.createElement('span');
+    output.setAttribute('aria-hidden', 'true');
+    const input = document.createElement('input');
+    Object.assign(input, { id: key, type: 'range', min: 0, max: 2, step: .01 });
+    label.htmlFor = key;
+    label.append(output, input);
+    $('#sliders').append(label);
+    input.oninput = () => {
+      output.textContent = input.valueAsNumber.toFixed(2);
+      track(input);
+      studio.setLighting({ [key]: input.valueAsNumber });
+      settings();
+      requestDraw();
+    };
+  }
+  for (const b of document.querySelectorAll('[data-scene]')) {
+    b.onclick = () => { if (current !== b.dataset.scene) select(b.dataset.scene); };
+  }
+  for (const b of document.querySelectorAll('[data-material]')) {
+    b.title = b.ariaLabel;
+    b.onclick = () => {
+      material = b.dataset.material;
+      studio.setMaterial('shell', materialPreset(material));
+      swatches();
+      settings();
+      requestDraw();
+    };
+  }
+  canvas.onkeydown = event => {
+    if (race || lost) return;
+    const { yaw, pitch, distance } = studio.getSettings().camera;
+    const patch = {
+      ArrowLeft: { yaw: yaw - 10 }, ArrowRight: { yaw: yaw + 10 },
+      ArrowUp: { pitch: Math.min(89, pitch + 10) }, ArrowDown: { pitch: Math.max(-89, pitch - 10) },
+      '+': { distance: Math.max(baseDistance / 2, distance * .9) }, '-': { distance: Math.min(baseDistance * 4, distance / .9) }
+    }[event.key];
+    if (patch) { event.preventDefault(); move(patch); }
+  };
+  $('#segments').onchange = globe;
+  $('#environment').onchange = () => { environment(); settings(); };
+  $('#reset').onclick = () => {
+    profile.value = 'auto';
+    budget = viewerProfile();
+    select(current);
+  };
+  profile.onchange = () => { budget = viewerProfile(profile.value); quality(); settings(); };
+  $('#play').onclick = () => playback(!playing);
+  seek.oninput = () => { seconds = seek.valueAsNumber; previous = 0; requestDraw(); };
+  document.onvisibilitychange = () => {
+    if (document.hidden && playing) playback(false);
+    if (!document.hidden) requestDraw();
+  };
+  canvas.addEventListener('webglcontextlost', () => {
+    lost = true;
+    playback(false);
+    message('Graphics context lost. Waiting for the browser to restore it.');
+  });
+  canvas.addEventListener('webglcontextrestored', () => { lost = false; message(''); resize(); });
+  const observer = new ResizeObserver(resize);
+  select('speaker');
+  observer.observe(canvas);
+  window.addEventListener('pagehide', event => {
+    if (event.persisted) return;
+    clearTimeout(settle);
+    cancelAnimationFrame(frame);
+    observer.disconnect();
+    releaseOrbit?.();
+    studio.dispose();
+  });
+}
+
+try { start(); } catch (error) { message(error.message); console.error(error); }

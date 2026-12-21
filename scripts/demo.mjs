@@ -28,3 +28,4 @@ async function standalone(folder, entry, file) {
 
 await standalone('examples', 'lab', 'hqrender.html');
 await standalone('examples/hosts', 'hosts', 'integrations.html');
+await standalone('examples/studio', 'studio', 'studio.html');
