@@ -1,14 +1,20 @@
 import { pipeline, upload, uploadTextures, releaseTextures } from './gpu.js';
 import { number, transform, material, lighting, camera, quality, validateScene, snapshot, textureSlots } from './state.js';
 
+import { createBatches } from './batches.js';
+import { uploadEnvironment } from './environment.js';
+import { createShadows } from './shadows.js';
+
 const owners = new WeakSet();
 
 export function createStudio(canvas, options = {}) {
   if (owners.has(canvas)) throw Error('Canvas already has a renderer');
   let q = quality({ maxPixels: options.maxPixels ?? 8_400_000, samples: options.samples ?? 4,
-    occlusion: options.occlusion ?? true });
+    occlusion: options.occlusion ?? true, instancing: options.instancing ?? true,
+    culling: options.culling ?? true, shadowMapSize: options.shadowMapSize ?? 0 });
   let cam = camera({ target: [0, 0, 0], distance: 5, fov: 30, yaw: 0, pitch: 0, roll: 0, ...options.camera });
   let light = lighting({ exposure: 1, rotation: 0, tint: [1, 1, 1], background: 'studio',
+    environment: null, environmentIntensity: 1, shadowStrength: .78,
     key: 1, fill: 1, rim: 1, reflection: 1, ...options.lighting });
   let ratio = number(options.pixelRatio ?? globalThis.devicePixelRatio ?? 1, 'pixelRatio', 0.01);
   let width = canvas.clientWidth || canvas.width || 1, height = canvas.clientHeight || canvas.height || 1;
@@ -16,7 +22,11 @@ export function createStudio(canvas, options = {}) {
     antialias: false, powerPreference: 'high-performance' });
   if (!gl) throw Error('WebGL 2 is required');
   let gpu = pipeline(gl), state = { materials: new Map(), parts: new Map() };
+  let environment=null, shadows=null;
+  try { if (light.environment != null) environment=uploadEnvironment(gl,light.environment); }
+  catch (error) { gpu.dispose(); throw error; }
   let geometry = upload(gl, []), disposed = false, lost = false;
+  let batches = createBatches(gl,geometry.meshes);
   let solid = [], transparent = [], detailed = false;
   const guard = () => { if (disposed) throw Error('Renderer disposed'); };
   const active = () => { guard(); if (lost) throw Error('WebGL context lost'); };
@@ -26,6 +36,7 @@ export function createStudio(canvas, options = {}) {
     mat.detailed = !!(mat.mask & ~1) || mat.emissive.some(v => v !== 0);
   }
   function arrange() {
+    shadows?.invalidate();
     solid = []; transparent = []; detailed = false;
     for (const mesh of geometry.meshes) {
       mesh.surface = state.materials.get(mesh.part.material);
@@ -47,16 +58,20 @@ export function createStudio(canvas, options = {}) {
       throw error;
     }
     if (next !== state) {
+      batches.dispose();
       geometry.dispose();
       for (const mat of state.materials.values()) releaseTextures(gl, mat.maps);
     }
     state = next;
     geometry = replacement;
+    batches = createBatches(gl,geometry.meshes);
     arrange();
   }
   function lose(e) { e.preventDefault(); lost = true; }
   function restore() {
     gpu = pipeline(gl);
+    shadows = null;
+    environment = light.environment == null ? null : uploadEnvironment(gl,light.environment);
     replace(state);
     lost = false;
     render();
@@ -76,6 +91,13 @@ export function createStudio(canvas, options = {}) {
     const w = Math.max(1, Math.floor(width * scale)), h = Math.max(1, Math.floor(height * scale));
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
+    const {groups,culled,hasInstances} = batches.prepare(solid,cam,w/h,q);
+    const size = Math.min(q.shadowMapSize,gpu.maxSize);
+    if (shadows && shadows.size !== size) { shadows.dispose(); shadows=null; }
+    const useShadows = size>0 && light.key>0 && light.shadowStrength>0 && solid.length>0;
+    if (useShadows && !shadows) shadows=createShadows(gl,size);
+    const shadowDraws = useShadows ? shadows.update(solid,batches.sphere,light.matrix) : 0;
+    const shadowed = useShadows && shadows.valid;
     const target = gpu.resize(w, h, q.samples);
     gl.viewport(0, 0, w, h);
     gl.bindFramebuffer(gl.FRAMEBUFFER, target.output);
@@ -84,7 +106,7 @@ export function createStudio(canvas, options = {}) {
     gl.disable(gl.BLEND);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const program = detailed ? gpu.detailedProgram() : gpu.main;
+    const program = gpu.surfaceProgram(detailed,!!environment,shadowed,hasInstances);
     gl.useProgram(program.handle);
     const u = program.uniforms;
     const { near, far, eye, focal, matrix } = cam;
@@ -95,11 +117,18 @@ export function createStudio(canvas, options = {}) {
     gl.uniform1f(u.exposure, light.exposure);
     gl.uniform4fv(u.intensity, light.intensity);
     gl.uniform3fv(u.tint, light.tint);
+    if (environment) {
+      gl.activeTexture(gl.TEXTURE5);
+      gl.bindTexture(gl.TEXTURE_2D,environment);
+      gl.uniform1f(u.environmentIntensity,light.environmentIntensity);
+    }
+    if (shadowed) shadows.bind(u,light.shadowStrength);
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(u.albedo, 0);
     const bound = [];
-    let last = null, lastMask = -1, draws = 0, triangles = 0;
-    function draw(mesh) {
+    let last = null, lastMask = -1, draws = 0, triangles = 0, instancedDraws = 0;
+    let instanced, previousPart;
+    function draw(mesh, group) {
       const { part, surface, vao, type, count } = mesh;
       if (!part.visible) return;
       const mask = part.texcoords ? surface.mask : 0;
@@ -125,22 +154,39 @@ export function createStudio(canvas, options = {}) {
         last = surface;
         lastMask = mask;
       }
-      gl.uniform3fv(u.offset, part.position);
-      gl.uniform1f(u.scale, part.scale);
-      gl.uniformMatrix3fv(u.orientation, false, part.matrix);
-      gl.bindVertexArray(vao);
-      gl.drawElements(gl.TRIANGLES, count, type, 0);
+      const copies = group ? group.count : 1;
+      if (hasInstances && instanced !== (copies>1)) {
+        instanced = copies>1;
+        gl.uniform1i(u.instanced,instanced ? 1 : 0);
+      }
+      if (instanced) {
+        group.bind();
+        gl.drawElementsInstanced(gl.TRIANGLES,count,type,0,copies);
+        instancedDraws++;
+      } else {
+        // Parts in one assembly often share their pose but use different materials.
+        const old = previousPart;
+        const p=part.position, r=part.rotation;
+        if (!old || p[0]!==old.position[0] || p[1]!==old.position[1] || p[2]!==old.position[2])
+          gl.uniform3fv(u.offset, p);
+        if (!old || part.scale!==old.scale) gl.uniform1f(u.scale, part.scale);
+        if (!old || r[0]!==old.rotation[0] || r[1]!==old.rotation[1] || r[2]!==old.rotation[2])
+          gl.uniformMatrix3fv(u.orientation, false, part.matrix);
+        previousPart = part;
+        gl.bindVertexArray(vao);
+        gl.drawElements(gl.TRIANGLES, count, type, 0);
+      }
       draws++;
-      triangles += count / 3;
+      triangles += copies * (count / 3);
     }
-    solid.forEach(draw);
+    for (const group of groups) draw(group.mesh, group);
     if (transparent.length) {
       const depth = ({ part: { position: p } }) => matrix[2]*p[0] + matrix[5]*p[1] + matrix[8]*p[2];
       transparent.sort((a,b) => depth(b) - depth(a));
       gl.enable(gl.BLEND);
       gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(false);
-      transparent.forEach(draw);
+      for (const mesh of transparent) draw(mesh,null);
       gl.depthMask(true);
       gl.disable(gl.BLEND);
     }
@@ -166,7 +212,7 @@ export function createStudio(canvas, options = {}) {
     gl.uniform4fv(post.backdrop, light.backdrop);
     gl.uniform1i(post.detail, q.occlusion ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    return { width: w, height: h, samples: target.samples, triangles, draws };
+    return { width: w, height: h, samples: target.samples, triangles, draws, instancedDraws, culled, shadowDraws };
   }
   owners.add(canvas);
   canvas.addEventListener('webglcontextlost', lose);
@@ -177,12 +223,13 @@ export function createStudio(canvas, options = {}) {
       guard();
       const { target, yaw, pitch, roll, fov, distance } = cam;
       const { exposure, rotation, tint, background, key, fill, rim, reflection } = light;
-      const { maxPixels, samples, occlusion } = q;
+      const { maxPixels, samples, occlusion, instancing, culling, shadowMapSize } = q;
+      const { environment, environmentIntensity, shadowStrength } = light;
       return {
         camera: { target: [...target], yaw, pitch, roll, fov, distance },
-        lighting: { exposure, rotation, tint: [...tint], key, fill, rim, reflection,
+        lighting: { exposure, rotation, tint: [...tint], key, fill, rim, reflection, environment, environmentIntensity, shadowStrength,
           background: typeof background === 'string' ? background : [...background] },
-        quality: { maxPixels, samples, occlusion },
+        quality: { maxPixels, samples, occlusion, instancing, culling, shadowMapSize },
         width, height, pixelRatio: ratio
       };
     },
@@ -193,6 +240,7 @@ export function createStudio(canvas, options = {}) {
       const part = state.parts.get(id);
       if (!part) throw Error('Unknown part: ' + id);
       transform(part, patch);
+      shadows?.invalidate();
     },
     setMaterial(name, patch) {
       active();
@@ -205,7 +253,17 @@ export function createStudio(canvas, options = {}) {
       if (reclassify) arrange();
     },
     setCamera(patch) { guard(); cam = camera({ ...cam, ...patch }); },
-    setLighting(patch) { guard(); light = lighting({ ...light, ...patch }); },
+    setLighting(patch) {
+      guard();
+      const next = lighting({ ...light, ...patch });
+      if (next.environment !== light.environment && !lost) {
+        const texture = next.environment == null ? null : uploadEnvironment(gl,next.environment);
+        if (environment) gl.deleteTexture(environment);
+        environment = texture;
+      }
+      if (next.rotation !== light.rotation) shadows?.invalidate();
+      light = next;
+    },
     setQuality(patch) { guard(); q = quality({ ...q, ...patch }); },
     resize, render,
     dispose() {
@@ -215,10 +273,13 @@ export function createStudio(canvas, options = {}) {
       canvas.removeEventListener('webglcontextrestored', restore);
       gl.bindVertexArray(null);
       gl.useProgram(null);
+      batches.dispose();
+      shadows?.dispose();
+      if (environment) gl.deleteTexture(environment);
       geometry.dispose();
       for (const mat of state.materials.values()) releaseTextures(gl, mat.maps);
       gpu.dispose();
-      geometry = gpu = state = null;
+      geometry = gpu = state = batches = shadows = environment = light = null;
       solid = transparent = [];
       owners.delete(canvas);
     }

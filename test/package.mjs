@@ -15,7 +15,7 @@ const npm = (args,cwd) => run([process.env.npm_execpath,...args,'--ignore-script
 const dist = resolve('dist');
 await mkdir(dist,{recursive:true});
 const [pkg] = JSON.parse(npm(['pack','--pack-destination',dist,'--json']));
-const pkgId = '@kevinke93/hqrender-js';
+const pkgId = 'hqrender-js';
 assert.equal(pkg.name,pkgId);
 assert(pkg.files.every(f => ['LICENSE','package.json','README.md','README.zh-CN.md'].includes(f.path) ||
   /^src\/[a-z.]+\.(js|d\.ts)$/.test(f.path)), 'Unexpected package content');
@@ -27,7 +27,7 @@ try {
   await copyFile('test/api.ts',join(app,'api.ts'));
   run([require.resolve('typescript/bin/tsc'),'--strict','--noEmit','--module','NodeNext',
     '--target','ES2022','--lib','ES2022,DOM','api.ts'],app);
-  const imports = ['','/glb','/codec','/io','/formats','/export','/capture','/viewer'].map(path => pkgId+path);
+  const imports = ['','/glb','/codec','/hdr','/io','/formats','/export','/capture','/viewer'].map(path => pkgId+path);
   run(['--input-type=module','-e','for(const id of '+JSON.stringify(imports)+') await import(id)'],app);
   console.log(pkg.filename,pkg.size,'bytes. Isolated npm install, imports and strict TypeScript passed.');
   await checkBrowser(app,join(app,'node_modules',pkgId,'src'));
@@ -45,8 +45,8 @@ async function checkBrowser(app,installed) {
     files.set('/esm/'+name,await readFile(join(dist,name)));
   const bundle = await build({
     stdin:{resolveDir:app,contents:`
-      export {createViewer} from '@kevinke93/hqrender-js/viewer';
-      export {encodeGLB} from '@kevinke93/hqrender-js/export';
+      export {createViewer} from 'hqrender-js/viewer';
+      export {encodeGLB} from 'hqrender-js/export';
     `},
     bundle:true, write:false, format:'esm', target:'es2022'
   });

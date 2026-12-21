@@ -7,7 +7,7 @@ const root = new URL('../',import.meta.url);
 const dir = fileURLToPath(root);
 const license = (await readFile(new URL('LICENSE',root),'utf8')).trim();
 const {version} = JSON.parse(await readFile(new URL('package.json',root),'utf8'));
-const modules = ['index','viewer','capture','export','io','glb','formats','codec'];
+const modules = ['index','viewer','capture','export','io','glb','formats','codec','hdr'];
 const contents = modules.map(name => 'export * from "./src/'+name+'.js";').join('\n');
 await mkdir(new URL('dist/',root),{recursive:true});
 

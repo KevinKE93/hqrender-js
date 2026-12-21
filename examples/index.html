@@ -60,7 +60,16 @@
   <div class="control"><label for="rough" data-zh="粗糙度">Roughness</label><output for="rough"></output></div>
   <input id="rough" type="range" min="0" max="100" step="0.1" value="31">
   <hr>
-  <small data-zh="摄影棚">Studio light</small>
+  <small data-zh="灯光与阴影">Lighting</small>
+  <div class="control"><label for="rig" data-zh="环境光">Environment</label>
+    <select id="rig">
+      <option value="studio" data-zh="摄影棚">Studio</option>
+      <option value="gallery" data-zh="展厅 HDR">Gallery HDR</option>
+      <option value="custom" data-zh="本地 HDR" hidden>Local HDR</option>
+      <option value="load" data-zh="导入 HDR…">Open HDR…</option>
+    </select>
+    <input id="hdr" type="file" accept=".hdr,image/vnd.radiance" hidden>
+  </div>
   <div class="control"><label for="turn" data-zh="光源角度">Angle</label><output for="turn"></output></div>
   <input id="turn" type="range" min="-180" max="180" value="0">
   <div class="control"><label for="power" data-zh="曝光">Exposure</label><output for="power"></output></div>
@@ -70,6 +79,7 @@
   <div class="control"><label for="quality" data-zh="画质">Quality</label>
     <select id="quality"><option value="fast" data-zh="流畅">Fast</option><option value="fine" data-zh="精细" selected>Fine</option><option value="ultra" data-zh="超采样">Supersample</option></select>
   </div>
+  <label class="control"><span data-zh="主光阴影">Key shadows</span><input type="checkbox" id="shadow" checked></label>
   <label class="control"><span data-zh="透明背景">Transparent</span><input type="checkbox" id="clear"></label>
  </aside>
 </main>

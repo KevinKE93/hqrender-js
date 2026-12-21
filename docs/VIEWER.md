@@ -4,7 +4,7 @@ Use `createViewer` when the page needs a camera, pointer controls and redraws on
 
 ## Plain HTML
 
-Save [hqrender.js](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.3/hqrender.js) next to this page and serve both over HTTP(S). No build step is needed. File input stays on the device. If you enable `worker: true`, also serve [decode.worker.js](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.3/decode.worker.js) next to the module.
+Save [hqrender.js](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.4/hqrender.js) next to this page and serve both over HTTP(S). No build step is needed. File input stays on the device. If you enable `worker: true`, also serve [decode.worker.js](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.4/decode.worker.js) next to the module.
 
 ```html
 <!doctype html>
@@ -50,11 +50,12 @@ The native module exports every public function. With an [installed package](../
 ## Load quickly and adjust the look
 
 ```js
-import { createViewer } from '@kevinke93/hqrender-js/viewer';
+import { createViewer } from 'hqrender-js/viewer';
 
 const view = createViewer(canvas, {
   lighting: { exposure: 1.1, rotation: 25, background: 'transparent' },
   samples: 4, maxPixels: 3_000_000,
+  interactionQuality: { maxPixels: 1_000_000, samples: 0, settleMs: 150 },
   controls: { rotateSpeed: 0.35, wheel: false },
   onError: console.error
 });
@@ -72,6 +73,14 @@ view.fit({ yaw: 15 });
 ```
 
 The application supplies the smaller model. The viewer loads it first and waits for it to succeed before starting the full asset. Provide matching pivots, framing and scale. For a single asset, omit `preview`. Preview and final replacement are separate operations. A failed final load leaves the last successful model in place. Errors reject `load()`. Progress events refer to the full source. `onError` handles scheduled drawing errors.
+
+## Keep interaction responsive
+
+By default every frame uses your normal quality settings. Set `interactionQuality: {}` to cap built-in drag, pinch and wheel redraws at 1,500,000 pixels, turn off MSAA and skip screen-space contact shading. Customize `maxPixels`, `samples` (0, 2 or 4), `occlusion` and `settleMs` in that object. The limits never raise the normal budget. Set `occlusion: true` to retain contact shading when it is enabled in your normal settings.
+
+After input stops, the viewer waits `settleMs` (default 150 ms) and schedules one redraw at the latest normal quality. Continuous movement at a fixed size reuses the reduced render target. Use explicit CSS dimensions to keep the canvas layout independent of its pixel buffer.
+
+Captures and explicit `view.render()` calls use normal quality. An explicit render also cancels the pending restoration. The feature has no effect with `controls: false` or `autoRender: false`. For custom input, use `setQuality()` to manage the budget in your own loop.
 
 ## Controls and lifetime
 
@@ -96,7 +105,7 @@ Mount in the browser once per canvas and reuse that instance across URL changes.
 
 ```jsx
 import { useEffect, useRef } from 'react';
-import { createViewer } from '@kevinke93/hqrender-js/viewer';
+import { createViewer } from 'hqrender-js/viewer';
 
 export function Product({ url }) {
   const canvas = useRef(null);

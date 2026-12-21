@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStudio } from '@kevinke93/hqrender-js';
+import { createStudio } from 'hqrender-js';
 import { camera, validateScene, transform, material, snapshot } from '../src/state.js';
 import { createLens } from '../examples/lens.js';
 

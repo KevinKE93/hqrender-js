@@ -3,8 +3,8 @@
 `loadModel` reads a file, URL, byte buffer or existing scene without a canvas. Use it with a custom rendering loop, or pass the same sources to `viewer.load()` when the viewer manages scene replacement. See the [TypeScript declarations](../src/io.d.ts).
 
 ```js
-import { createStudio } from '@kevinke93/hqrender-js';
-import { loadModel } from '@kevinke93/hqrender-js/io';
+import { createStudio } from 'hqrender-js';
+import { loadModel } from 'hqrender-js/io';
 
 export async function show(canvas, source, signal) {
   const model = await loadModel(source, {
@@ -78,7 +78,7 @@ Keep a loaded model alive until all renderers using it have released or replaced
 | `true` | Start a dedicated module worker for this load. If the default worker cannot start, decode on the calling thread and append a warning. Once the worker accepts work, decoder failures propagate. |
 | `URL` | Use the specific worker module and reject startup errors. Supply only trusted code from your own deployment. |
 
-The standard ESM distribution resolves `decode.worker.js` relative to `io.js`. Serve the modules with JavaScript MIME types over HTTP(S), preserving their relative paths. If your bundler does not emit workers automatically, bundle the package entry `@kevinke93/hqrender-js/decode.worker.js` as an ES module and pass its deployed URL.
+The standard ESM distribution resolves `decode.worker.js` relative to `io.js`. Serve the modules with JavaScript MIME types over HTTP(S), preserving their relative paths. If your bundler does not emit workers automatically, bundle the package entry `hqrender-js/decode.worker.js` as an ES module and pass its deployed URL.
 
 ```js
 const model = await loadModel(file, {

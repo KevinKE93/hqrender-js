@@ -1,7 +1,7 @@
 import { createStudio } from './index.js';
 import { loadModel } from './io.js';
 import { describeScene } from './model.js';
-import { camera as validateCamera } from './state.js';
+import { camera as validateCamera, number, quality } from './state.js';
 import { captureImage, capturePixels } from './capture.js';
 import { orbit } from './controls.js';
 
@@ -11,8 +11,15 @@ export function createViewer(canvas, options = {}) {
   const drawOnChange = options.autoRender !== false;
   let current = null, pending = null, observer, releaseInput;
   let disposed = false, lost = false, frame = null, autoFit = null;
+  let interaction, moving = false, settle = null;
   const guard = () => { if (disposed) throw Error('Viewer disposed'); };
+  function stopMotion() {
+    if (settle !== null) win.clearTimeout(settle);
+    settle = null;
+    moving = false;
+  }
   function cancelFrame() {
+    stopMotion();
     if (frame !== null) win.cancelAnimationFrame(frame);
     frame = null;
   }
@@ -21,12 +28,33 @@ export function createViewer(canvas, options = {}) {
     cancelFrame();
     return studio.render();
   }
+  function draw() {
+    if (!moving) return studio.render();
+    const {quality:q,width,height,pixelRatio} = studio.getSettings();
+    const maxPixels = Math.min(q.maxPixels, interaction.maxPixels);
+    const samples = Math.min(q.samples, interaction.samples);
+    const occlusion = q.occlusion && interaction.occlusion;
+    if (maxPixels >= Math.min(q.maxPixels,width*height*pixelRatio*pixelRatio) &&
+        samples === q.samples && occlusion === q.occlusion) return render();
+
+    // Restore settings without drawing. Consecutive input frames reuse the
+    // smaller target while captures and explicit renders use normal quality.
+    studio.setQuality({maxPixels,samples,occlusion});
+    try { studio.render(); }
+    finally { studio.setQuality(q); }
+    if (settle === null) settle = win.setTimeout(() => {
+      settle = null;
+      moving = false;
+      invalidate();
+    },interaction.settleMs);
+  }
   function invalidate() {
     if (lost || disposed || !drawOnChange || frame !== null) return;
     frame = win.requestAnimationFrame(() => {
       frame = null;
-      try { render(); }
+      try { draw(); }
       catch (error) {
+        stopMotion();
         if (options.onError) options.onError(error);
         else throw error;
       }
@@ -64,6 +92,12 @@ export function createViewer(canvas, options = {}) {
     studio.setCamera(patch);
     if (patch.distance !== undefined || patch.fov !== undefined) autoFit = null;
     invalidate();
+  }
+  function move(patch) {
+    setCamera(patch);
+    if (!interaction || !drawOnChange || lost) return;
+    stopMotion();
+    moving = true;
   }
   function resize(width, height, ratio) {
     studio.resize(width,height,ratio);
@@ -142,7 +176,15 @@ export function createViewer(canvas, options = {}) {
     current = autoFit = null;
   }
   try {
-    if (options.controls !== false) releaseInput = orbit(canvas, studio, setCamera, options.controls ?? {});
+    const budget = options.interactionQuality;
+    if (budget !== undefined && budget !== false) {
+      if (!budget || typeof budget !== 'object' || Array.isArray(budget))
+        throw TypeError('Expected interactionQuality to be false or an object');
+      const {maxPixels=1_500_000, samples=0, occlusion=false, settleMs=150} = budget;
+      quality({...studio.getSettings().quality,maxPixels,samples,occlusion});
+      interaction = {maxPixels,samples,occlusion,settleMs:number(settleMs,'settleMs',0,2147483647)};
+    }
+    if (options.controls !== false) releaseInput = orbit(canvas, studio, move, options.controls ?? {});
     canvas.addEventListener('webglcontextlost', suspend);
     canvas.addEventListener('webglcontextrestored', resume);
     if (options.autoResize !== false) {

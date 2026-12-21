@@ -3,6 +3,8 @@ import { loadModel } from '../src/io.js';
 import { encodeScene } from '../src/codec.js';
 import { encodeGLB } from '../src/export.js';
 import { captureImage } from '../src/capture.js';
+import { decodeHDR } from '../src/hdr.js';
+import { createGallery } from './lighting.js';
 import { createLens } from './lens.js';
 import { createDie } from './die.js';
 import { createSculpture } from './sculpture.js';
@@ -69,6 +71,7 @@ function lab() {
   let swatch = 0, yaw = 0, pitch = 0, zoom = 1, drag;
   let auto = false, playing = false, direction = 1;
   let tick = 0, previous = 0, moving = false, time = 0, oldProgress = -1;
+  let gallery, custom, rig = 'studio', lightId = 0;
   const edits = new Map();
   const input = id => Number($(id).value);
 
@@ -84,6 +87,41 @@ function lab() {
     return { rotation: input('turn'), exposure: input('power') / 100,
       background: $('clear').checked ? 'transparent' : 'studio' };
   }
+  function setRig(name) {
+    const environment = name === 'gallery' ? (gallery ??= createGallery()) :
+      name === 'custom' ? custom : null;
+    studio.setLighting({environment});
+    $('rig').value = rig = name;
+    schedule();
+  }
+  $('rig').onchange = () => {
+    const name = $('rig').value;
+    $('rig').value = rig;
+    lightId++;
+    if (name === 'load') return $('hdr').click();
+    try { setRig(name); }
+    catch (e) { report(e.message,true); }
+  };
+  $('hdr').onchange = async () => {
+    const file = $('hdr').files[0];
+    if (!file) return;
+    $('hdr').value = '';
+    const ticket = ++lightId;
+    try {
+      if (file.size > 64*1024*1024) throw Error('HDR limit: 64 MiB');
+      const bytes = await file.arrayBuffer();
+      if (ticket !== lightId) return;
+      const environment = decodeHDR(bytes);
+      studio.setLighting({environment});
+      custom = environment;
+      $('rig').querySelector('[value=custom]').hidden = false;
+      $('rig').value = rig = 'custom';
+      report('');
+      schedule();
+    } catch (e) {
+      if (ticket === lightId) report((zh ? '无法读取环境光 · ' : 'Cannot load environment · ')+e.message,true);
+    }
+  };
   function configure() {
     if (asset) edits.set(surface,{swatch, ...material()});
     studio.setLighting(lighting());
@@ -118,7 +156,8 @@ function lab() {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     const view = camera(progress, width / height);
-    const quality = { samples: fast ? 0 : 4, maxPixels: fast ? 1500000 : 8400000, occlusion: !fast };
+    const quality = { samples: fast ? 0 : 4, maxPixels: fast ? 1500000 : 8400000, occlusion: !fast,
+      shadowMapSize: $('shadow').checked ? (ultra ? 2048 : fast ? 512 : 1024) : 0 };
     const ratio = fast ? 1 : ultra ? Math.max(devicePixelRatio,2.5) : Math.max(1.75,devicePixelRatio);
     studio.resize(width, height, ratio);
     studio.setCamera(view);
@@ -133,7 +172,11 @@ function lab() {
         'const studio = createStudio(canvas);', 'studio.setScene(model.scene);',
         ...(asset ? [...edits] : [[surface,material()]]).map(([name,{color,roughness}]) =>
           'studio.setMaterial(' + JSON.stringify(name) + ', ' + params({color,roughness}) + ');'),
+        ...(rig === 'gallery' ? ["// import { createGallery } from './examples/lighting.js';",
+          'const environment = createGallery();'] : rig === 'custom' ?
+          ['const environment = decodeHDR(await hdrFile.arrayBuffer());'] : []),
         'studio.setLighting(' + params(lighting()) + ');',
+        ...(rig === 'studio' ? [] : ['studio.setLighting({ environment });']),
         'studio.setCamera(' + params(view) + ');',
         'studio.setQuality(' + params(quality) + ');',
         'studio.resize(canvas.clientWidth, canvas.clientHeight, ' + ratio + ');',
@@ -170,7 +213,7 @@ function lab() {
     if (moving) schedule();
   }
   buttons.forEach((el,i) => el.onclick = () => { swatch = i; configure(); });
-  for (const id of ['rough','power','turn','quality','clear']) $(id).oninput = configure;
+  for (const id of ['rough','power','turn','quality','clear','shadow']) $(id).oninput = configure;
   $('spread').oninput = () => {
     time = input('spread') / 100;
     direction = time >= 1 ? -1 : 1;
@@ -178,7 +221,7 @@ function lab() {
   };
   $('rotate').onclick = () => spin(!auto);
   $('toggle').onclick = () => play(!playing);
-  $('reset').onclick = () => {
+  function reset(keepRig=false) {
     spin(false); play(false);
     pitch = yaw = time = swatch = 0;
     zoom = direction = 1;
@@ -188,11 +231,15 @@ function lab() {
     }
     edits.clear();
     $('quality').value = 'fine'; $('clear').checked = false;
+    $('shadow').checked = true;
+    lightId++;
+    if (!keepRig) setRig('gallery');
     for (const id of ['turn', 'spread', 'power']) $(id).value = $(id).defaultValue;
     $('rough').value = (model.scene.materials[surface].roughness ?? .35) * 100;
     oldProgress = -1;
     configure();
-  };
+  }
+  $('reset').onclick = () => reset();
   tabs.forEach((tab,i) => tab.onclick = () => {
     reading?.abort();
     loadId++;
@@ -217,7 +264,7 @@ function lab() {
     document.querySelector('.model h1').innerHTML = title;
     document.querySelector('label[for="spread"]').textContent = i === 2 ? (zh ? '转场' : 'Turn') : (zh ? '拆解' : 'Explode');
     canvas.setAttribute('aria-label', tab.textContent);
-    $('reset').click();
+    reset(true);
   });
   function report(message, error = false) {
     $('feedback').hidden = !message;
@@ -271,7 +318,7 @@ function lab() {
       canvas.setAttribute('aria-label', file.name);
       document.querySelector('label[for="spread"]').textContent = zh ? '转台' : 'Turn';
       selectMaterial(ids[0]);
-      $('reset').click();
+      reset(true);
       report(next.warnings.map(warningText).join(' '));
     } catch (e) {
       if (asset !== next) next?.dispose();
@@ -365,8 +412,9 @@ function lab() {
   observer.observe(canvas);
   document.querySelector('details').ontoggle = schedule;
   window.addEventListener('pagehide', e => {
-    if (!e.persisted) { reading?.abort(); loadId++; observer.disconnect(); cancelAnimationFrame(tick); studio.dispose(); asset?.dispose(); }
+    if (!e.persisted) { lightId++; reading?.abort(); loadId++; observer.disconnect(); cancelAnimationFrame(tick); studio.dispose(); asset?.dispose(); }
   });
+  setRig('gallery');
   configure();
 }
 

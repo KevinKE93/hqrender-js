@@ -7,8 +7,8 @@ Use the optional `/glb` module to turn a self-contained [glTF 2.0 binary](https:
 Pass an existing canvas and a `File` from a file input to this function. Give the canvas a CSS width and height. The function returns a cleanup callback to use when removing the view.
 
 ```js
-import { createStudio } from '@kevinke93/hqrender-js';
-import { decodeGLB } from '@kevinke93/hqrender-js/glb';
+import { createStudio } from 'hqrender-js';
+import { decodeGLB } from 'hqrender-js/glb';
 
 export async function showModel(canvas, file) {
   const model = await decodeGLB(await file.arrayBuffer());

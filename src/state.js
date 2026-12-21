@@ -15,6 +15,9 @@ function triple(a, label, min, max) {
 export function quality(q) {
   if (![0, 2, 4].includes(q.samples)) throw RangeError('Expected 0, 2 or 4 samples');
   if (typeof q.occlusion !== 'boolean') throw TypeError('Expected boolean occlusion');
+  if (typeof q.instancing !== 'boolean' || typeof q.culling !== 'boolean')
+    throw TypeError('Expected boolean instancing and culling');
+  if (![0,512,1024,2048,4096].includes(q.shadowMapSize)) throw RangeError('Invalid shadowMapSize');
   number(q.maxPixels, 'maxPixels', 1);
   return q;
 }
@@ -32,6 +35,8 @@ export function material(m) {
 }
 
 export function lighting(opts) {
+  number(opts.environmentIntensity, 'environmentIntensity', 0);
+  number(opts.shadowStrength, 'shadowStrength', 0, 1);
   const angle = number(opts.rotation, 'rotation') * rad;
   const s = Math.sin(angle), c = Math.cos(angle);
   const backdrop = opts.background === 'studio' ? [0, 0, 0, -1]

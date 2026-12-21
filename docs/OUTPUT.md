@@ -28,7 +28,7 @@ const thumbnail = await view.capture({
 });
 ```
 
-Use `captureImage(studio, options)`, `captureCanvas(studio, options)` and `capturePixels(studio, options)` from `@kevinke93/hqrender-js/capture` with a manual renderer. These functions synchronously draw and copy the current frame. They restore temporary overrides and redraw the live view before waiting for image encoding. Captures are intended for occasional use. Readback and allocation can stall animation.
+Use `captureImage(studio, options)`, `captureCanvas(studio, options)` and `capturePixels(studio, options)` from `hqrender-js/capture` with a manual renderer. These functions synchronously draw and copy the current frame. They restore temporary overrides and redraw the live view before waiting for image encoding. Captures are intended for occasional use. Readback and allocation can stall animation.
 
 - Omit both dimensions for the current drawing buffer. One positive integer dimension in output pixels preserves the logical aspect ratio. Two set an exact output size, changing the horizontal field of view. Adjust `camera.distance` if a narrower crop cuts off the subject.
 - An explicit size overrides the live pixel budget. The cap is 16,777,216 pixels total and 16,384 along either axis. Device limits and memory can lower it. Use `samples: 0` or smaller sizes on constrained GPUs. Use CSS to size the live canvas.
@@ -38,7 +38,7 @@ Use `captureImage(studio, options)`, `captureCanvas(studio, options)` and `captu
 ## Export the edited model
 
 ```js
-import { encodeGLB } from '@kevinke93/hqrender-js/export';
+import { encodeGLB } from 'hqrender-js/export';
 
 const scene = view.studio.getScene();
 const { bytes, warnings } = await encodeGLB(scene, {
@@ -61,7 +61,7 @@ Check the returned warnings. Procedural finishes and glass use approximate PBR v
 ## Pack at build time
 
 ```js
-import { encodeScene } from '@kevinke93/hqrender-js/codec';
+import { encodeScene } from 'hqrender-js/codec';
 const packed = await encodeScene(studio.getScene());
 ```
 

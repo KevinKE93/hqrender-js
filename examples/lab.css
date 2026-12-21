@@ -42,15 +42,15 @@ input[type=range]{--progress:0%;appearance:none;width:100%;min-width:0;cursor:po
 input[type=range]::-webkit-slider-thumb{appearance:none;background:#e2f8f3;border-radius:50%;width:13px;height:13px;box-shadow:0 1px 3px #0004}
 input[type=range]::-moz-range-thumb{background:#e2f8f3;border:none;width:13px;height:13px;border-radius:50%}
 output{color:var(--mint);text-align:right;min-width:4ch;font-size:13px}
-aside{padding:30px 26px;border-left:1px solid var(--line);align-self:center}
-.control{font-size:14px;justify-content:space-between;gap:12px;margin:19px 0 6px;color:#e2e6ec}
-#swatches{gap:11px;margin:18px 0 24px}
+aside{padding:21px 26px;border-left:1px solid var(--line);align-self:center}
+.control{font-size:14px;justify-content:space-between;gap:12px;margin:11px 0 3px;color:#e2e6ec}
+#swatches{gap:11px;margin:16px 0 18px}
 #swatches button{display:block;width:27px;height:27px;padding:0;background:linear-gradient(130deg,#fff6,transparent 50%,#0006),var(--swatch);border:1px solid #ffffff24;border-radius:50%}
 #swatches button[aria-pressed=true]{outline:2px solid var(--mint);outline-offset:3px}
 #finish{margin-left:auto;font-size:13px;color:#c5ccd6}
 select{font-size:13px;padding:8px}
 input[type=checkbox]{accent-color:var(--mint);width:17px;height:17px;cursor:pointer}
-hr{border:0;border-bottom:1px solid var(--line);margin:20px 0 23px}
+hr{border:0;border-bottom:1px solid var(--line);margin:15px 0 16px}
 footer{padding:14px 0;color:var(--muted);gap:12px}
 details{border-top:1px solid var(--line);padding:16px 0}
 summary{color:var(--mint)}

@@ -1,14 +1,19 @@
-import { createStudio, type Scene } from '@kevinke93/hqrender-js';
-import { decodeScene, encodeScene } from '@kevinke93/hqrender-js/codec';
-import { decodeGLB } from '@kevinke93/hqrender-js/glb';
-import { createViewer, type ViewerOptions } from '@kevinke93/hqrender-js/viewer';
-import { loadModel, type ModelSource } from '@kevinke93/hqrender-js/io';
-import { decodeGLTF, decodeOBJ } from '@kevinke93/hqrender-js/formats';
-import { captureCanvas, captureImage, capturePixels } from '@kevinke93/hqrender-js/capture';
-import { encodeGLB } from '@kevinke93/hqrender-js/export';
+import { createStudio, type Scene } from 'hqrender-js';
+import { decodeHDR, type EnvironmentMap } from 'hqrender-js/hdr';
+import { decodeScene, encodeScene } from 'hqrender-js/codec';
+import { decodeGLB } from 'hqrender-js/glb';
+import { createViewer, type ViewerOptions } from 'hqrender-js/viewer';
+import { loadModel, type ModelSource } from 'hqrender-js/io';
+import { decodeGLTF, decodeOBJ } from 'hqrender-js/formats';
+import { captureCanvas, captureImage, capturePixels } from 'hqrender-js/capture';
+import { encodeGLB } from 'hqrender-js/export';
 
 async function viewer(canvas: HTMLCanvasElement, source: ModelSource, signal: AbortSignal, normalMap: ImageBitmap) {
-  const config: ViewerOptions = { controls: { wheel: false, rotateSpeed: .5 }, worker: true };
+  const config: ViewerOptions = {
+    controls: { wheel: false, rotateSpeed: .5 }, worker: true,
+    instancing: true, culling: true, shadowMapSize: 1024,
+    interactionQuality:{maxPixels:1_000_000, samples:0, occlusion:false, settleMs:150}
+  };
   const view = createViewer(canvas, config);
   try {
     const asset = await view.load(source, { signal, preview: '/preview.sgl',
@@ -30,6 +35,17 @@ async function viewer(canvas: HTMLCanvasElement, source: ModelSource, signal: Ab
     model.dispose();
     return { before, rgba, photo, img, copy, pixels, blob };
   } finally { view.dispose(); }
+}
+
+function inspectLight(canvas: HTMLCanvasElement, bytes: Uint8Array) {
+  const environment: EnvironmentMap = decodeHDR(bytes);
+  const studio = createStudio(canvas,{ lighting:{ environment, environmentIntensity: .75 } });
+  studio.setLighting({shadowStrength:.8});
+  studio.setQuality({shadowMapSize:2048});
+  const {shadowDraws,instancedDraws,culled} = studio.render();
+  studio.setLighting({environment:null});
+  studio.dispose();
+  return [shadowDraws,instancedDraws,culled];
 }
 
 async function textFormats(bytes: Uint8Array, obj: boolean) {

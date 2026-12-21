@@ -1,7 +1,7 @@
 import { vertex, surface, quad, composite } from './shaders.js';
 import { textureSlots } from './state.js';
 
-function program(gl, vert, frag) {
+export function program(gl, vert, frag) {
   const handle = gl.createProgram();
   try {
     for (const [stage, code] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]]) {
@@ -131,7 +131,8 @@ export function uploadTextures(gl, mat, previous, patch) {
 
 export function pipeline(gl) {
   const main = program(gl, vertex, surface);
-  let post, detailed;
+  const variants = new Map([[0, main]]);
+  let post;
   try { post = program(gl, quad, composite); }
   catch (error) { gl.deleteProgram(main.handle); throw error; }
   const possible = format => [...gl.getInternalformatParameter(gl.RENDERBUFFER, format, gl.SAMPLES)];
@@ -187,20 +188,25 @@ export function pipeline(gl) {
       throw error;
     }
   }
-  // Plain scenes never compile or execute the extra material shader.
-  function detailedProgram() {
-    if (!detailed) {
-      detailed = program(gl, vertex, surface.replace('\n', '\n#define MATERIAL_MAPS\n'));
-      gl.useProgram(detailed.handle);
-      textureSlots.forEach((slot,i) => gl.uniform1i(detailed.uniforms[slot], i));
-    }
-    return detailed;
+  // Compile optional paths only on demand. Simple scenes avoid the extra samplers.
+  function surfaceProgram(maps, environment, shadows, instances) {
+    const mask = Number(maps) + 2*Number(environment) + 4*Number(shadows) + 8*Number(instances);
+    if (variants.has(mask)) return variants.get(mask);
+    const define = '\n' + (instances ? '#define INSTANCING\n' : '') + (maps ? '#define MATERIAL_MAPS\n' : '') +
+      (environment ? '#define ENVIRONMENT\n' : '') + (shadows ? '#define SHADOWS\n' : '');
+    const next = program(gl, vertex.replace('\n', define), surface.replace('\n', define));
+    gl.useProgram(next.handle);
+    const u = next.uniforms;
+    if (maps) textureSlots.forEach((slot,i) => gl.uniform1i(u[slot], i));
+    if (environment) gl.uniform1i(u.environmentMap, 5);
+    if (shadows) gl.uniform1i(u.shadowMap, 6);
+    variants.set(mask,next);
+    return next;
   }
-  return { main, detailedProgram, post, maxSize, resize, blank, dispose() {
+  return { surfaceProgram, post, maxSize, resize, blank, dispose() {
     target?.dispose();
     gl.deleteTexture(blank);
-    if (detailed) gl.deleteProgram(detailed.handle);
-    gl.deleteProgram(main.handle);
+    for (const p of variants.values()) gl.deleteProgram(p.handle);
     gl.deleteProgram(post.handle);
   } };
 }

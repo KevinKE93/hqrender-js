@@ -1,10 +1,13 @@
 const { chromium, firefox, webkit } = require('playwright');
 const { build } = require('esbuild');
 const fs = require('node:fs');
+const { testBatches } = require('./batches.cjs');
+const { testEnvironment } = require('./environment.cjs');
+const { testShadows } = require('./shadows.cjs');
 const { testViewer } = require('./viewer.cjs');
 const { testWorker } = require('./worker.cjs');
 const { testMaterials } = require('./materials.cjs');
-const { testImport, testHosts } = require('./pages.cjs');
+const { testImport, testHosts, testLighting } = require('./pages.cjs');
 const assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const path = require('node:path');
@@ -63,6 +66,7 @@ async function main() {
       });
       await page.waitForFunction(() => document.getElementById('params').textContent.includes('model.pose(0.56)'));
     }
+    await testLighting(page);
     await testImport(page);
     await page.setViewportSize({ width: 390, height: 840 });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -159,7 +163,7 @@ async function main() {
       return { ...actual, restored:!!ext, frameIntervalMedianMs:periods[29], frameIntervalP95Ms:periods[56] };
     });
     console.log('SDK checks passed.', result);
-    for (const run of [testWorker,testMaterials,testViewer]) {
+    for (const run of [testWorker,testMaterials,testViewer,testBatches,testEnvironment,testShadows]) {
       await page.goto('about:blank');
       await run(page);
     }

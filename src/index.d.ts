@@ -1,3 +1,6 @@
+import type { EnvironmentMap } from './hdr.js';
+export type { EnvironmentMap } from './hdr.js';
+
 /** Right-handed coordinates, +Y up, +Z toward a camera at zero yaw and pitch. */
 export type Vec3 = [number, number, number];
 export type Finish = 'plain'|'stripe'|'leather'|'frost'|'glass'|'enamel'|'ink'|'polished'|'gem'|'brushed'|'satin'|'engraved';
@@ -55,6 +58,12 @@ export interface Camera {
   distance: number;
 }
 export interface Lighting {
+  /** Optional linear RGB panorama. Retain until replaced or disposed. */
+  environment: EnvironmentMap | null;
+  /** Linear scale for the environment, default 1. */
+  environmentIntensity: number;
+  /** Key light occlusion in [0,1]. Only used with a shadow map. */
+  shadowStrength: number;
   /** Relative brightness. Default 1. */
   exposure: number;
   /** Rotate the environment, in degrees. */
@@ -73,6 +82,12 @@ export interface Quality {
   maxPixels: number;
   samples: 0 | 2 | 4;
   occlusion: boolean;
+  /** Opaque meshes with identical geometry and material. Default true. */
+  instancing: boolean;
+  /** Conservative frustum rejection of opaque parts. Default true. */
+  culling: boolean;
+  /** Key light shadow texture resolution. Zero disables the shadow pass. */
+  shadowMapSize: 0 | 512 | 1024 | 2048 | 4096;
 }
 export interface Options extends Partial<Quality> {
   pixelRatio?: number;
@@ -85,7 +100,12 @@ export interface Stats {
   height: number;
   samples: number;
   triangles: number;
+  /** Main geometry submissions, excluding shadows and composition. */
   draws: number;
+  instancedDraws: number;
+  culled: number;
+  /** Depth-only submissions. Zero for a cached shadow map. */
+  shadowDraws: number;
 }
 export interface Studio {
   readonly canvas: HTMLCanvasElement;

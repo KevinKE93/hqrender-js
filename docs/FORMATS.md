@@ -5,7 +5,7 @@ Pass a `File`, `Blob`, `Uint8Array` or `ArrayBuffer` to [`loadModel`](../src/io.
 ## Load a file and customize a material
 
 ```js
-import { createViewer } from '@kevinke93/hqrender-js/viewer';
+import { createViewer } from 'hqrender-js/viewer';
 
 export async function showProduct(canvas, file) {
   const viewer = createViewer(canvas);
@@ -30,7 +30,7 @@ Call `viewer.dispose()` when removing the view. The viewer owns the loaded model
 ## Decode bytes without a viewer
 
 ```js
-import { decodeGLTF, decodeOBJ } from '@kevinke93/hqrender-js/formats';
+import { decodeGLTF, decodeOBJ } from 'hqrender-js/formats';
 
 export function inspectOBJ(text) {
   const model = decodeOBJ(new TextEncoder().encode(text));

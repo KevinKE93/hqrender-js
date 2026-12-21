@@ -1,8 +1,19 @@
+import { environmentShader } from './environment.js';
+
 export const vertex = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec2 texcoord;
+#ifdef INSTANCING
+layout(location=3) in mat3 instanceOrientation;
+layout(location=6) in vec4 instancePose;
+uniform bool instanced;
+#endif
+#ifdef SHADOWS
+uniform mat4 shadowMatrix;
+out vec3 lightPosition;
+#endif
 uniform mat3 orientation, view, lights;
 uniform vec3 offset, eye;
 uniform vec4 projection;
@@ -10,11 +21,23 @@ uniform float scale;
 out vec3 N, V, localPos;
 out vec2 st;
 void main() {
-    vec3 p = orientation * (position * scale) + offset - eye;
+    mat3 basis = orientation;
+    vec4 pose = vec4(offset,scale);
+#ifdef INSTANCING
+    if(instanced){
+        basis=instanceOrientation;
+        pose=instancePose;
+    }
+#endif
+    vec3 world = basis * (position * pose.w) + pose.xyz;
+#ifdef SHADOWS
+    lightPosition = (shadowMatrix * vec4(world,1.)).xyz*.5+.5;
+#endif
+    vec3 p = world - eye;
     vec3 c = view * p;
     gl_Position = vec4(c.xy * projection.xy, c.z * projection.z + projection.w, c.z);
     V = lights * -p;
-    N = lights * (orientation * normal);
+    N = lights * (basis * normal);
     localPos = vec3(-position.z, position.xy);
     st = texcoord;
 }`;
@@ -32,6 +55,25 @@ uniform float exposure, roughness;
 uniform int kind;
 uniform sampler2D albedo;
 uniform bool mapped;
+#ifdef ENVIRONMENT
+${environmentShader}
+uniform float environmentIntensity;
+#endif
+#ifdef SHADOWS
+in vec3 lightPosition;
+uniform highp sampler2DShadow shadowMap;
+uniform vec2 shadowParams;
+float keyVisibility(float cosine){
+    vec3 p=lightPosition;
+    p.z-=shadowParams.x*(.12+.55*(1.-cosine));
+    // Each lookup averages four depth comparisons. Rotate the four taps
+    // about the centre to avoid axis-aligned edges at low map resolutions.
+    vec3 d=shadowParams.x*vec3(.81,.31,0.);
+    float lit=texture(shadowMap,p+vec3(d.x,d.y,0.))+texture(shadowMap,p-vec3(d.x,d.y,0.))
+             +texture(shadowMap,p+vec3(d.y,-d.x,0.))+texture(shadowMap,p-vec3(d.y,-d.x,0.));
+    return mix(1.,.25*lit,shadowParams.y);
+}
+#endif
 #ifdef MATERIAL_MAPS
 uniform sampler2D normalMap, metallicRoughnessMap, occlusionMap, emissiveMap;
 uniform vec2 mapFactors;
@@ -106,17 +148,28 @@ void main(){
     if(dot(n,v)<0.) n=-n;
 #endif
     vec2 p=localPos.yz+localPos.x*vec2(.231,.617);
-    float fleck=grain(p*35.);
+    // Fade fine procedural marks near the sampling limit. Unfiltered lines
+    // and grain would otherwise turn into moving moiré when orbiting.
+    float footprint=max(fwidth(p.x),fwidth(p.y));
+    float fleck=grain(p*35.)*(1.-smoothstep(.011,.045,footprint));
     float ndv=max(0.,dot(v,n)),f=pow(max(1.-ndv,0.),5.);
     vec3 refl=reflect(-v,n);
-    vec3 sky=studio(refl,rough)*intensity.w*ao;
+    float spread=min(.18,.11*length(fwidth(refl)));
+    float blur=min(1.,rough+spread);
+#ifdef ENVIRONMENT
+    vec3 sky=sampleEnvironment(refl,blur)*environmentIntensity*intensity.w*ao;
+    vec3 ambient=.30*sampleEnvironment(n,1.)*environmentIntensity*ao;
+#else
+    vec3 sky=studio(refl,blur)*intensity.w*ao;
+    vec3 ambient=vec3((.19+.085*n.z)*ao);
+#endif
     if(kind==4){
         float panel=strip(refl.y*.91+refl.z*.41,-.58,-.22,.20);
         pixel=vec4(tone((.4+sky)*mix(vec3(.28,.5,.82),c.rgb,.22)*tint*exposure+emission*exposure),.028+panel*.055+.55*f);
         return;
     }
     vec3 base=c.rgb;
-    float lines=sin(44.*p.y+sin(4.*p.x));
+    float lines=sin(44.*p.y+sin(4.*p.x))*(1.-smoothstep(.025,.09,fwidth(p.y)));
     if(kind==1){
         float band=cos(p.x*2.73);
         base*=(.87+.215*band+.038*fleck+.031*lines);
@@ -134,13 +187,17 @@ void main(){
     vec3 key=normalize(vec3(-.88,-.57,.85));
     vec3 side=normalize(vec3(.76,-.29,.67));
     vec3 rim=normalize(vec3(.25,.83,-.4));
-    float front=max(dot(n,key),0.)*intensity.x,back=max(dot(n,side),0.)*intensity.y,edge=max(dot(n,rim),0.)*intensity.z;
-    vec3 diff=base*(.19*ao+1.24*front+1.04*back+.74*edge+.085*n.z*ao);
+    float mainLight=intensity.x;
+#ifdef SHADOWS
+    mainLight*=keyVisibility(clamp(dot(n,key),0.,1.));
+#endif
+    float front=max(dot(n,key),0.)*mainLight,back=max(dot(n,side),0.)*intensity.y,edge=max(dot(n,rim),0.)*intensity.z;
+    vec3 diff=base*(ambient+1.24*front+1.04*back+.74*edge);
     vec3 F=mix(vec3(.035),base,metal);
     F+=f*(1.-F);
     vec3 spec=F*sky;
     float power=mix(360.,28.,rough);
-    float highlights=2.7*intensity.x*pow(max(dot(n,normalize(key+v)),0.),power)
+    float highlights=2.7*mainLight*pow(max(dot(n,normalize(key+v)),0.),power)
                     +1.9*intensity.y*pow(max(dot(n,normalize(side+v)),0.),power)
                     +2.2*intensity.z*pow(max(dot(n,normalize(rim+v)),0.),power);
     vec3 rgb=spec+F*highlights+diff*(1.-metal);
@@ -187,8 +244,8 @@ void main(){
     if(backdrop.a>=0.) bg=backdrop.rgb;
     float alpha=backdrop.a==0. ? paint.a : 1.;
     vec3 color=paint.rgb+bg*(alpha-paint.a);
-    float dist=distanceAt(uv);
-    if(detail&&dist<planes.y-.1){
+    if(detail&&paint.a>0. && texture(depth,uv).r<1.){
+        float dist=distanceAt(uv);
         // Opposite samples cancel the slope of a continuous, tilted surface.
         vec2 dp=vec2(1./aspect,1.)*kernel.x/dist;
         float occ=0.;
@@ -198,7 +255,7 @@ void main(){
             vec2 t=vec2(cos(a),sin(a))*span*dp;
             float left=dist-distanceAt(uv-t),right=dist-distanceAt(uv+t);
             float slope=clamp(left/span,-1.,1.)+clamp(right/span,-1.,1.);
-            float attenuation=1.-smoothstep(.34,2.45,max(left,right));
+            float attenuation=1.-smoothstep(.34,2.45,max(left,right)/kernel.y);
             occ+=clamp(slope-.04,0.,1.)*attenuation;
         }
         color*=1.-occ*.065;

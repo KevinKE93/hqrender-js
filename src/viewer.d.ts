@@ -11,9 +11,21 @@ export interface Controls {
   minDistance?: number;
   maxDistance?: number;
 }
+export interface InteractionQuality {
+  /** Pixel budget for built-in gestures. Defaults to 1,500,000. */
+  maxPixels?: number;
+  /** Maximum MSAA samples during interaction. Defaults to 0. */
+  samples?: Quality['samples'];
+  /** Allow contact shading during interaction. Defaults to false. */
+  occlusion?: boolean;
+  /** Delay before redrawing at normal quality, in milliseconds. Defaults to 150. */
+  settleMs?: number;
+}
 export interface ViewerOptions extends Options {
   /** The optional viewer handles orbit, wheel and pinch by default. */
   controls?: boolean | Controls;
+  /** Optional quality limits during automatic drag, wheel and pinch redraws. */
+  interactionQuality?: false | InteractionQuality;
   autoResize?: boolean;
   /** When false, the application calls render() from its own loop. */
   autoRender?: boolean;

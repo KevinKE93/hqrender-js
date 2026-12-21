@@ -22,6 +22,30 @@ function triangle() {
   return file;
 }
 
+async function testLighting(page) {
+  const wait = text => page.waitForFunction(s => document.querySelector('#params').textContent.includes(s),text);
+  await wait('createGallery()');
+  await page.uncheck('#shadow');
+  await wait('"shadowMapSize":0');
+  await page.selectOption('#rig','studio');
+  await page.waitForFunction(() => !document.querySelector('#params').textContent.includes('createGallery()'));
+  const hdr = Buffer.concat([
+    Buffer.from('#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 1 +X 2\n'),
+    Buffer.from([128,40,90,129, 60,200,180,130])
+  ]);
+  const select = buffer => page.setInputFiles('#hdr',{name:'lighting.hdr',mimeType:'image/vnd.radiance',buffer});
+  await select(hdr);
+  await wait('decodeHDR(');
+  assert.equal(await page.locator('#rig').inputValue(),'custom');
+  assert((await page.locator('#params').textContent()).length < 2000);
+  await select(Buffer.alloc(8));
+  await page.waitForSelector('#feedback[data-error=true]');
+  assert.equal(await page.locator('#rig').inputValue(),'custom');
+  await page.click('#reset');
+  await wait('createGallery()');
+  await wait('"shadowMapSize":1024');
+}
+
 async function testImport(page) {
   const select = buffer => page.setInputFiles('#file', { name:'mesh.glb', mimeType:'model/gltf-binary', buffer });
   await select(triangle());
@@ -83,4 +107,4 @@ async function testHosts(page) {
   console.log('Local GLB, invalid file recovery and three host examples passed.');
 }
 
-module.exports = { testImport, testHosts };
+module.exports = { testImport, testHosts, testLighting };

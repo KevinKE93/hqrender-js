@@ -1,7 +1,13 @@
 {
-  "name": "@kevinke93/hqrender-js",
-  "version": "0.1.0-alpha.3",
-  "private": true,
+  "name": "hqrender-js",
+  "version": "0.1.0-alpha.4",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "homepage": "https://github.com/KevinKE93/hqrender-js#readme",
+  "bugs": "https://github.com/KevinKE93/hqrender-js/issues",
+  "keywords": ["webgl2", "3d", "renderer", "gltf", "glb", "hdr", "product-viewer"],
   "type": "module",
   "sideEffects": false,
   "description": "High-quality real-time 3D rendering for JavaScript applications with WebGL 2",
@@ -9,6 +15,10 @@
     ".": {
       "types": "./src/index.d.ts",
       "import": "./src/index.js"
+    },
+    "./hdr": {
+      "types": "./src/hdr.d.ts",
+      "import": "./src/hdr.js"
     },
     "./codec": {
       "types": "./src/codec.d.ts",
@@ -51,6 +61,8 @@
     "test": "node --test test/*.test.mjs",
     "test:browser": "node test/browser.cjs",
     "check:types": "tsc --strict --noEmit --lib ES2022,DOM --module NodeNext --target ES2022 test/api.ts",
+    "compare": "node benchmarks/compare.mjs",
+    "benchmark": "node scripts/benchmark.mjs",
     "measure": "node scripts/measure.mjs",
     "test:engines": "node test/browser.cjs chromium && node test/browser.cjs firefox && node test/browser.cjs webkit"
   },

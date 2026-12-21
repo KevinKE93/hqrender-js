@@ -1,6 +1,6 @@
 # Application integration
 
-For drag, zoom, responsive sizing and model replacement, start with the [interactive viewer](VIEWER.md). For manual drawing, import `createStudio` from `src/index.js` or from a local installation of `@kevinke93/hqrender-js`. The renderer only needs a browser canvas and WebGL 2. The [declarations](../src/index.d.ts) list all options. There is no dependency on a component framework or a specific scene graph.
+For drag, zoom, responsive sizing and model replacement, start with the [interactive viewer](VIEWER.md). For manual drawing, import `createStudio` from `src/index.js` or from a local installation of `hqrender-js`. The renderer only needs a browser canvas and WebGL 2. The [declarations](../src/index.d.ts) list all options. There is no dependency on a component framework or a specific scene graph.
 
 ## Model files
 
@@ -11,7 +11,7 @@ Use [loadModel](IO.md) for a URL, a local file, binary data or an existing scene
 A scene is a material dictionary and a flat list of indexed triangle meshes. Here is a complete example with no model file.
 
 ```js
-import { createStudio } from '@kevinke93/hqrender-js';
+import { createStudio } from 'hqrender-js';
 
 const renderer = createStudio(canvas, {
   lighting: { background: 'transparent' },
@@ -49,10 +49,10 @@ Use one renderer per canvas. Size the canvas using CSS and pass the displayed di
 | `setTransform(id, patch)` | Change position, Euler rotation, positive uniform scale or visibility. Only the supplied fields change. |
 | `setMaterial(name, patch)` | Update all parts sharing this material. Set `albedo: null` to remove a map. |
 | `setCamera(patch)` | Set `target`, `yaw`, `pitch`, `roll`, vertical `fov` in degrees and positive `distance`. Near/far planes are 0.01× and 64× distance. |
-| `setLighting(patch)` | Set `exposure`, `rotation` in degrees, `tint`, `key`, `fill`, `rim`, `reflection` or `background`. |
-| `setQuality(patch)` | Set `samples` (0, 2 or 4), `maxPixels` (default 8,400,000) or `occlusion`. MSAA is capped by device support. |
+| `setLighting(patch)` | Set `exposure`, `rotation` in degrees, `tint`, `key`, `fill`, `rim`, `reflection`, `background`, [HDR environment](ENVIRONMENT.md), `environmentIntensity` or `shadowStrength`. |
+| `setQuality(patch)` | Set `samples` (0, 2 or 4), `maxPixels` (default 8,400,000), `occlusion`, `shadowMapSize`, `instancing` and `culling`. MSAA is capped by device support. |
 | `resize(width, height, pixelRatio?)` | Set the desired CSS dimensions and scale. Zooming a page or moving between screens may require a new pixel ratio. |
-| `render()` | Draw one frame. Return drawing buffer width, height, actual samples, visible triangle count and geometry draw calls. The fullscreen composite pass is excluded from draws. |
+| `render()` | Draw one frame. Return drawing buffer width, height, actual samples, visible triangle count and geometry draw calls. See [batch counters](BATCHES.md) for `culled` and `instancedDraws`. `shadowDraws` counts separate depth draws. The composite pass is excluded. |
 | `dispose()` | Release SDK-owned GPU objects and event listeners. Calling twice is safe. Reuse the canvas by creating a new renderer. |
 
 Subscribe to `webglcontextlost` to pause your own loop. The SDK retains geometry and reuploads the current scene after restoration, draws one frame and calls the optional `onRestore` callback. The application disposes its own listeners, bitmaps, observers and animation handles.
@@ -64,6 +64,18 @@ Supply linear RGB triples in [0,1], metalness and roughness in [0,1]. Choose one
 For an optional opaque sRGB base colour map, set `albedo` to a decoded image source and `texcoords` to a Float32Array containing one UV pair per vertex. V=0 samples the first source row. Supply your own CORS-readable images. The [material guide](MATERIALS.md) covers normal, metallic-roughness, occlusion and emissive maps, channel order, color spaces and ownership. Use `doubleSided: true` for open shells. Glass uses a thin reflective approximation. Its parts are sorted by their origin, so intersecting transparent meshes can produce ordering artifacts.
 
 Background options are `'studio'`, `'transparent'` or a constant sRGB triple. Transparent mode produces premultiplied output. The lighting controls are artistic multipliers, not physical units.
+
+## Key shadows
+
+```js
+renderer.setQuality({ shadowMapSize: 1024, culling: true, instancing: true });
+renderer.setLighting({ shadowStrength: .75, rotation: 20 });
+const { draws, shadowDraws, instancedDraws, culled } = renderer.render();
+```
+
+Set `shadowMapSize` to 512, 1024, 2048 or 4096 to enable directional shadows. The default 0 disables the extra pass. `shadowStrength` controls how much key light is blocked, between 0 and 1 (default .78). Contact shading uses screen depth independently. The built-in background does not receive shadows. Add an opaque plane to the scene for a floor.
+
+The map covers all visible opaque parts including offscreen casters. Glass does not cast. Moving the camera or changing exposure reuses the map. Changing the model, pose or light direction can rebuild it. Each visible opaque part makes one depth submission on a rebuild. A lower resolution reduces memory and can soften edges. Wide scenes trade fine shadow detail for coverage. For the lab, the three quality levels use 512, 1024 and 2048 when the shadow checkbox is enabled.
 
 ## Host animation
 
@@ -83,7 +95,7 @@ Rotation is applied about the local origin in X, Y, Z order. Store vertex positi
 ## Geometry compression
 
 ```js
-import { encodeScene, decodeScene } from '@kevinke93/hqrender-js/codec';
+import { encodeScene, decodeScene } from 'hqrender-js/codec';
 
 const packed = await encodeScene(scene);       // Uint8Array
 const restored = await decodeScene(packed);   // also accepts ArrayBuffer

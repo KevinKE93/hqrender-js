@@ -119,6 +119,55 @@ async function testViewer(page) {
     manual.resize(160,120,1);
     check(wheel() && canvas.width===240 && manual.render().width===160,'Manual loop');
     manual.dispose();
+    const frame = () => new Promise(requestAnimationFrame);
+    const wait = ms => new Promise(resolve => setTimeout(resolve,ms));
+    const interactionQuality = {maxPixels:10800,settleMs:100};
+    const settings = {autoResize:false,pixelRatio:1,maxPixels:43200,interactionQuality};
+    for (const budget of [true,{maxPixels:0},{samples:3},{settleMs:-1},{occlusion:1}]) {
+      await rejected(() => createViewer(canvas,{interactionQuality:budget}));
+    }
+    const dynamic = createViewer(canvas,settings);
+    await dynamic.load(src.scene);
+    const draws = [], normal = dynamic.studio.render;
+    dynamic.studio.render = () => {
+      const stats = normal();
+      draws.push({...stats,occlusion:dynamic.studio.getSettings().quality.occlusion});
+      return stats;
+    };
+    const gl = canvas.getContext('webgl2');
+    const allocate = gl.createFramebuffer;
+    let allocations = 0;
+    gl.createFramebuffer = function () { allocations++; return allocate.call(this); };
+    wheel(); wheel(); wheel();
+    await frame();
+    check(draws.length===1 && draws[0].width===120 && draws[0].height===90 &&
+      draws[0].samples===0 && !draws[0].occlusion,'Coalesced interaction frame');
+    const q = dynamic.studio.getSettings().quality;
+    check(q.maxPixels===43200 && q.samples===4 && q.occlusion,'Preserve quality settings');
+    const firstAllocations = allocations;
+    dynamic.setQuality({maxPixels:27648});
+    wheel(); await frame();
+    check(draws.length===2 && draws[1].width===120 && allocations===firstAllocations,'Reuse interaction targets');
+    gl.createFramebuffer = allocate;
+    await wait(140); await frame(); await frame();
+    check(draws.length===3 && draws[2].width===192 && draws[2].height===144 && draws[2].occlusion,
+      'One idle redraw with latest quality');
+    wheel(); await frame();
+    check(dynamic.pixels().width===192,'Capture at normal quality during motion');
+    wheel(); await frame();
+    check(dynamic.render().width===192,'Explicit draw at normal quality during motion');
+    const total = draws.length;
+    await wait(140); await frame();
+    check(draws.length===total,'Explicit render cancels idle redraw');
+    wheel(); await frame();
+    dynamic.dispose();
+    const host = createViewer(canvas,{...settings,autoRender:false});
+    await host.load(src.scene);
+    wheel(); await frame();
+    check(canvas.width===120 && host.render().width===240,'Manual loop retains full quality');
+    await wait(140); await frame();
+    check(draws.length===total+1,'Unmount cancels interaction work');
+    host.dispose();
     return {webp,glb:Array.from(output)};
   });
   const report = await validator.validateBytes(Uint8Array.from(result.glb),{uri:'maps.glb',maxIssues:8});
