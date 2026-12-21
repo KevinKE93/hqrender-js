@@ -1,15 +1,15 @@
 # A lens in six browser viewers
 
-**HQRender.js had the smallest viewer bundle and the lowest median startup time in this test.** Every example loaded the same 5.08 MB GLB and passed drag, zoom and teardown checks. [Compare the lighting and orbit rendering times](QUALITY.md).
+**HQRender.js had the smallest viewer bundle and the lowest median startup time in this test.** Every example loaded the same 5.08 MB GLB and passed drag, zoom and teardown checks. [Lens close-ups](QUALITY.md) · [Water Bottle and Metal-Rough Spheres](FRAMES.md) · [Three.js instancing](FRAMES.md#repeated-geometry)
 
 | Adapter and source | Version | JS + WASM, gzip | Median startup | Six-run range |
 | --- | ---: | ---: | ---: | ---: |
-| [HQRender.js](hqrender.js) | 0.1.0-alpha.4 | 27,831 B | 73.8 ms | 66.6–180.1 ms |
-| [Three.js](three/entry.js) | 0.188.0 | 164,226 B | 99.3 ms | 73.7–206.0 ms |
-| [Babylon.js](babylon/entry.js) | 9.40.0 | 672,759 B | 361.4 ms | 341.1–476.0 ms |
-| [Google model-viewer](model-viewer/entry.js) | 4.4.0 | 298,287 B | 163.4 ms | 150.9–245.5 ms |
-| [Threepipe](threepipe/entry.js) | 0.7.0 | 574,758 B | 212.3 ms | 187.7–325.4 ms |
-| [Google Filament Web](filament/entry.js) | 1.53.4 | 2,023,336 B | 221.4 ms | 215.1–223.4 ms |
+| [HQRender.js](hqrender.js) | 0.1.0-alpha.6 | 28,332 B | 86.1 ms | 70.4–201.5 ms |
+| [Three.js](three/entry.js) | 0.188.0 | 164,226 B | 148.1 ms | 77.9–233.3 ms |
+| [Babylon.js](babylon/entry.js) | 9.40.0 | 672,759 B | 371.4 ms | 354.6–469.7 ms |
+| [Google model-viewer](model-viewer/entry.js) | 4.4.0 | 298,287 B | 233.8 ms | 152.6–276.9 ms |
+| [Threepipe](threepipe/entry.js) | 0.7.0 | 574,758 B | 261.5 ms | 195.3–317.7 ms |
+| [Google Filament Web](filament/entry.js) | 1.53.4 | 2,023,336 B | 234.7 ms | 220.1–303.6 ms |
 
 [Image quality, detail crops and compression](QUALITY.md) · [Raw measurements](results.json) · [Harness](compare.mjs) · [Per-frame tests within HQRender.js](../docs/PERFORMANCE.md) · [Filament and CAD Studio notes](../docs/TOOLS.md)
 
@@ -63,4 +63,4 @@ npm ci --prefix benchmarks/filament --ignore-scripts
 npm run compare
 ```
 
-For a short check, run `npm run compare -- hqrender three --smoke`. The local output goes to `dist/comparison/`. The harness leaves the committed measurements unchanged.
+For a short check, run `npm run compare -- hqrender three --smoke`. The local output goes to `dist/comparison/`. The harness leaves the committed measurements unchanged. Run `node benchmarks/gallery.mjs` to rebuild the [six-panel image](screenshots/viewers.png) from the checked-in originals and verify every crop.

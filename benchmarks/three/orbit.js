@@ -11,9 +11,9 @@ const background=0x151c27;
 const pitch=16, fov=27, distance=.166, targetZ=.0025;
 const rad=Math.PI/180;
 
-async function hq(canvas,bytes) {
+async function hq(canvas,bytes,create) {
   const model=await decodeGLB(bytes);
-  const studio=createStudio(canvas,{
+  const studio=create(canvas,{
     lighting:{background:[21/255,28/255,39/255]},
     camera:{pitch,fov,distance,target:[0,0,targetZ]}
   });
@@ -76,9 +76,11 @@ window.orbit=async function({width,height,frames,rounds,yaw}) {
   const {bytes}=await encodeGLB(createLens().scene,{metersPerUnit:.001});
   const viewers=[], shots={}, times={};
   try {
-    for (const id of ['hqrender','three','room']) {
+    for (const id of ['hqrender','three','room','alpha5']) {
       const canvas=document.createElement('canvas');
-      const view=id==='hqrender'?await hq(canvas,bytes):await three(canvas,bytes,id==='room');
+      const view=(id==='hqrender'||id==='alpha5')
+        ?await hq(canvas,bytes,id==='alpha5'?window.previous:createStudio)
+        :await three(canvas,bytes,id==='room');
       const gl=canvas.getContext('webgl2');
       const pixel=new Uint8Array(4);
       view.resize(width,height);
@@ -86,21 +88,23 @@ window.orbit=async function({width,height,frames,rounds,yaw}) {
       if (count!==153356 || canvas.width!==width || canvas.height!==height)
         throw Error('Unexpected '+id+' frame '+count+' triangles '+canvas.width+'x'+canvas.height);
       shots[id]=canvas.toDataURL().split(',')[1];
+      if(id==='alpha5' && shots[id]!==shots.hqrender) throw Error('Lens image changed');
       times[id]=[];
       viewers.push({dispose:view.dispose,run() {
         const start=performance.now();
         for (let j=0;j<frames;j++) view.draw(yaw-12+j*24/(frames-1));
+        const submitted=performance.now()-start;
         gl.readPixels(width>>1,height>>1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
         const elapsed=performance.now()-start;
         if (gl.getError()!==gl.NO_ERROR || !pixel[3]) throw Error('Invalid frame');
-        return elapsed/frames;
+        return {frame:elapsed/frames,submit:submitted/frames};
       },id});
     }
-    for (let round=-3;round<rounds;round++) {
+    for (let round=-8;round<rounds;round++) {
       for (let k=0;k<viewers.length;k++) {
-        const view=viewers[(round+3+k)%viewers.length];
+        const view=viewers[(round+8+k)%viewers.length];
         const ms=view.run();
-        if (round>=0) times[view.id].push(+ms.toFixed(5));
+        if (round>=0) times[view.id].push([+ms.submit.toFixed(6),+ms.frame.toFixed(6)]);
       }
     }
     return {shots,times,bytes:bytes.length};

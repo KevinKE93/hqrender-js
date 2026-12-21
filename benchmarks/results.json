@@ -8,55 +8,55 @@
   "results": {
     "hqrender": {
       "versions": {
-        "hqrender-js": "0.1.0-alpha.4"
+        "hqrender-js": "0.1.0-alpha.6"
       },
-      "bytes": 72145,
-      "gzip": 27831,
+      "bytes": 73397,
+      "gzip": 28332,
       "samples": [
         {
+          "importMs": 4.8,
+          "readyMs": 201.5,
+          "contrast": 218,
+          "changed": 181237,
+          "zoom": 157543
+        },
+        {
           "importMs": 4.5,
-          "readyMs": 180.1,
+          "readyMs": 186.5,
           "contrast": 218,
           "changed": 181237,
           "zoom": 157543
         },
         {
-          "importMs": 4.6,
-          "readyMs": 66.6,
-          "contrast": 218,
-          "changed": 181237,
-          "zoom": 157543
-        },
-        {
-          "importMs": 6.1,
-          "readyMs": 73.5,
+          "importMs": 4.8,
+          "readyMs": 100.4,
           "contrast": 218,
           "changed": 181237,
           "zoom": 157543
         },
         {
           "importMs": 4.7,
-          "readyMs": 76.2,
+          "readyMs": 71.7,
           "contrast": 218,
           "changed": 181237,
           "zoom": 157543
         },
         {
-          "importMs": 5.4,
-          "readyMs": 67.5,
+          "importMs": 5.9,
+          "readyMs": 70.4,
           "contrast": 218,
           "changed": 181237,
           "zoom": 157543
         },
         {
-          "importMs": 6.1,
-          "readyMs": 74.2,
+          "importMs": 5.1,
+          "readyMs": 71.2,
           "contrast": 218,
           "changed": 181237,
           "zoom": 157543
         }
       ],
-      "medianMs": 73.8
+      "medianMs": 86.1
     },
     "three": {
       "versions": {
@@ -66,49 +66,49 @@
       "gzip": 164226,
       "samples": [
         {
-          "importMs": 14.5,
-          "readyMs": 107.1,
+          "importMs": 15.1,
+          "readyMs": 199.6,
           "contrast": 236,
           "changed": 138871,
           "zoom": 105353
         },
         {
-          "importMs": 17.2,
-          "readyMs": 206,
+          "importMs": 15,
+          "readyMs": 233.3,
           "contrast": 236,
           "changed": 138871,
           "zoom": 105353
         },
         {
-          "importMs": 15.6,
-          "readyMs": 73.7,
+          "importMs": 15.2,
+          "readyMs": 201.1,
+          "contrast": 236,
+          "changed": 138871,
+          "zoom": 105353
+        },
+        {
+          "importMs": 15.5,
+          "readyMs": 77.9,
           "contrast": 236,
           "changed": 138871,
           "zoom": 105353
         },
         {
           "importMs": 15.1,
-          "readyMs": 88.6,
+          "readyMs": 80.6,
           "contrast": 236,
           "changed": 138871,
           "zoom": 105353
         },
         {
-          "importMs": 15.6,
-          "readyMs": 113.4,
-          "contrast": 236,
-          "changed": 138871,
-          "zoom": 105353
-        },
-        {
-          "importMs": 16.2,
-          "readyMs": 91.6,
+          "importMs": 15.9,
+          "readyMs": 96.5,
           "contrast": 236,
           "changed": 138871,
           "zoom": 105353
         }
       ],
-      "medianMs": 99.3
+      "medianMs": 148.1
     },
     "babylon": {
       "versions": {
@@ -119,49 +119,49 @@
       "gzip": 672759,
       "samples": [
         {
-          "importMs": 60.2,
-          "readyMs": 476,
+          "importMs": 58.7,
+          "readyMs": 469.7,
           "contrast": 245,
           "changed": 96504,
           "zoom": 46048
         },
         {
-          "importMs": 60,
-          "readyMs": 458,
+          "importMs": 59.5,
+          "readyMs": 379.4,
           "contrast": 245,
           "changed": 96504,
           "zoom": 46048
         },
         {
-          "importMs": 59.8,
-          "readyMs": 341.1,
+          "importMs": 59.4,
+          "readyMs": 404.2,
           "contrast": 245,
           "changed": 96504,
           "zoom": 46048
         },
         {
-          "importMs": 59,
-          "readyMs": 356.2,
+          "importMs": 59.1,
+          "readyMs": 354.6,
+          "contrast": 245,
+          "changed": 96504,
+          "zoom": 46048
+        },
+        {
+          "importMs": 59.9,
+          "readyMs": 357.3,
           "contrast": 245,
           "changed": 96504,
           "zoom": 46048
         },
         {
           "importMs": 59.6,
-          "readyMs": 350,
-          "contrast": 245,
-          "changed": 96504,
-          "zoom": 46048
-        },
-        {
-          "importMs": 61.9,
-          "readyMs": 366.5,
+          "readyMs": 363.3,
           "contrast": 245,
           "changed": 96504,
           "zoom": 46048
         }
       ],
-      "medianMs": 361.4
+      "medianMs": 371.4
     },
     "model-viewer": {
       "versions": {
@@ -172,49 +172,49 @@
       "gzip": 298287,
       "samples": [
         {
-          "importMs": 31.3,
-          "readyMs": 245.5,
+          "importMs": 30,
+          "readyMs": 276.9,
           "contrast": 246,
-          "changed": 145062,
-          "zoom": 165379
+          "changed": 145080,
+          "zoom": 165410
         },
         {
-          "importMs": 30.6,
-          "readyMs": 178.1,
+          "importMs": 29.6,
+          "readyMs": 218,
           "contrast": 246,
-          "changed": 145193,
-          "zoom": 165761
+          "changed": 145074,
+          "zoom": 165375
         },
         {
-          "importMs": 30.8,
-          "readyMs": 163.4,
+          "importMs": 30.7,
+          "readyMs": 266.3,
           "contrast": 246,
-          "changed": 145210,
-          "zoom": 165724
+          "changed": 145187,
+          "zoom": 165753
+        },
+        {
+          "importMs": 30.5,
+          "readyMs": 249.7,
+          "contrast": 246,
+          "changed": 145136,
+          "zoom": 165303
         },
         {
           "importMs": 30.9,
-          "readyMs": 150.9,
+          "readyMs": 152.6,
           "contrast": 246,
-          "changed": 145140,
-          "zoom": 165221
+          "changed": 145201,
+          "zoom": 165715
         },
         {
-          "importMs": 30.6,
-          "readyMs": 155.4,
+          "importMs": 31.1,
+          "readyMs": 159.3,
           "contrast": 246,
-          "changed": 145136,
-          "zoom": 165314
-        },
-        {
-          "importMs": 31,
-          "readyMs": 163.4,
-          "contrast": 246,
-          "changed": 145199,
-          "zoom": 165761
+          "changed": 145163,
+          "zoom": 165312
         }
       ],
-      "medianMs": 163.4
+      "medianMs": 233.8
     },
     "threepipe": {
       "versions": {
@@ -226,49 +226,49 @@
       "gzip": 574758,
       "samples": [
         {
-          "importMs": 49.7,
-          "readyMs": 325.4,
-          "contrast": 245,
-          "changed": 171383,
-          "zoom": 158193
-        },
-        {
-          "importMs": 51.1,
-          "readyMs": 303.3,
-          "contrast": 245,
-          "changed": 171390,
-          "zoom": 158220
-        },
-        {
-          "importMs": 49.8,
-          "readyMs": 187.7,
-          "contrast": 245,
-          "changed": 171359,
-          "zoom": 158207
-        },
-        {
-          "importMs": 50.5,
-          "readyMs": 191.8,
-          "contrast": 245,
-          "changed": 171383,
-          "zoom": 158193
-        },
-        {
-          "importMs": 50.3,
-          "readyMs": 212.1,
-          "contrast": 245,
-          "changed": 171383,
-          "zoom": 158157
-        },
-        {
-          "importMs": 51.4,
-          "readyMs": 212.6,
+          "importMs": 49.3,
+          "readyMs": 317.7,
           "contrast": 245,
           "changed": 171411,
-          "zoom": 158169
+          "zoom": 158113
+        },
+        {
+          "importMs": 49.5,
+          "readyMs": 207.6,
+          "contrast": 245,
+          "changed": 171383,
+          "zoom": 158193
+        },
+        {
+          "importMs": 50,
+          "readyMs": 315.4,
+          "contrast": 245,
+          "changed": 171383,
+          "zoom": 158193
+        },
+        {
+          "importMs": 49.6,
+          "readyMs": 316.1,
+          "contrast": 245,
+          "changed": 171383,
+          "zoom": 158193
+        },
+        {
+          "importMs": 49.6,
+          "readyMs": 200.9,
+          "contrast": 245,
+          "changed": 171390,
+          "zoom": 158164
+        },
+        {
+          "importMs": 49.4,
+          "readyMs": 195.3,
+          "contrast": 245,
+          "changed": 171411,
+          "zoom": 158166
         }
       ],
-      "medianMs": 212.3
+      "medianMs": 261.5
     },
     "filament": {
       "versions": {
@@ -278,49 +278,49 @@
       "gzip": 2023336,
       "samples": [
         {
-          "importMs": 3.5,
-          "readyMs": 222.9,
+          "importMs": 3.3,
+          "readyMs": 276.8,
           "contrast": 246,
           "changed": 126555,
           "zoom": 110923
-        },
-        {
-          "importMs": 3.5,
-          "readyMs": 221.6,
-          "contrast": 246,
-          "changed": 126470,
-          "zoom": 110865
-        },
-        {
-          "importMs": 3.7,
-          "readyMs": 220.3,
-          "contrast": 246,
-          "changed": 126470,
-          "zoom": 110865
         },
         {
           "importMs": 3.4,
-          "readyMs": 223.4,
+          "readyMs": 241,
           "contrast": 246,
           "changed": 126555,
           "zoom": 110923
+        },
+        {
+          "importMs": 3.4,
+          "readyMs": 228.4,
+          "contrast": 246,
+          "changed": 126470,
+          "zoom": 110865
         },
         {
           "importMs": 3.3,
-          "readyMs": 221.2,
+          "readyMs": 303.6,
           "contrast": 246,
           "changed": 126555,
           "zoom": 110923
         },
         {
-          "importMs": 3.1,
-          "readyMs": 215.1,
+          "importMs": 3.2,
+          "readyMs": 222.2,
           "contrast": 246,
           "changed": 126555,
           "zoom": 110923
+        },
+        {
+          "importMs": 3.4,
+          "readyMs": 220.1,
+          "contrast": 246,
+          "changed": 126470,
+          "zoom": 110865
         }
       ],
-      "medianMs": 221.4
+      "medianMs": 234.7
     }
   }
 }

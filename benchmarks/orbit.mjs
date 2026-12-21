@@ -2,6 +2,9 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
 
+import { previousRenderer, baseline, summarize } from './reference.mjs';
+
+const old=await previousRenderer();
 const dir='dist/orbit';
 await mkdir(dir,{recursive:true});
 const {outputFiles}=await build({entryPoints:['benchmarks/three/orbit.js'],write:false,bundle:true,minify:true,target:'es2022'});
@@ -9,9 +12,10 @@ const win=process.platform==='win32';
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL || (win?'msedge':undefined),
   args:['--enable-webgl',...(win?['--use-angle=d3d11']:[])]});
 try {
-  const report={browser:browser.version(),frames:24,rounds:63,yaw:34,results:[]};
+  const report={browser:browser.version(),baseline,frames:24,rounds:64,yaw:34,results:[]};
   for(const [width,height] of [[800,600],[1600,1200]]) {
     const page=await browser.newPage({offline:true,deviceScaleFactor:1});
+    await page.addScriptTag({content:old});
     await page.addScriptTag({content:outputFiles[0].text});
     const {frames,rounds,yaw}=report;
     const data=await page.evaluate(opts=>window.orbit(opts),{width,height,frames,rounds,yaw});
@@ -26,14 +30,13 @@ try {
     report.glbBytes=data.bytes;
     const results={};
     for(const [id,ms] of Object.entries(data.times)) {
-      const sorted=ms.slice().sort((a,b)=>a-b);
-      results[id]={median:sorted[rounds>>1],p95:sorted[Math.ceil(.95*rounds)-1],ms};
+      results[id]=summarize(ms);
       await writeFile(dir+'/'+id+'-'+width+'.png',Buffer.from(data.shots[id],'base64'));
-      console.log(width,id,results[id].median,results[id].p95);
+      console.log(width,id,results[id].frame.median,results[id].frame.p95,results[id].submit.median);
     }
     report.results.push({width,height,results});
   }
-  await writeFile(dir+'/orbit.json',JSON.stringify(report,null,2)+'\n');
+  await writeFile(dir+'/orbit.json',JSON.stringify(report)+'\n');
 } finally { await browser.close(); }
 
 // Keep every crop at the original pixel scale. Both headline renders use

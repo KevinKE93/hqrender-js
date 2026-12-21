@@ -17,7 +17,7 @@ const model = await view.load('/models/product.glb');
 
 This gives you automatic framing, drag to orbit, pinch and wheel zoom, responsive sizing and redraws on change. To replace the product, call `view.load(nextFile)`. A new request cancels pending work. A failed replacement keeps the last good model. Call `view.dispose()` when the component unmounts.
 
-**No bundler?** Serve [hqrender.js](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.5/hqrender.js) beside your page over HTTP(S) and import from `'./hqrender.js'`. Add [decode.worker.js](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.5/decode.worker.js) only for background decoding. [Copy a working HTML page or React component](VIEWER.md).
+**No bundler?** Serve [hqrender.js](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.6/hqrender.js) beside your page over HTTP(S) and import from `'./hqrender.js'`. Add [decode.worker.js](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.6/decode.worker.js) only for background decoding. [Copy a working HTML page or React component](VIEWER.md).
 
 ## Three ways to use it
 
@@ -72,7 +72,7 @@ const hero = createViewer(heroCanvas, {
 await hero.load('/hero.glb', { preview: '/small.sgl', worker: true });
 ```
 
-The page supplies the smaller preview. The viewer draws once at full quality after input stops. [Download the three host examples](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.5/integrations.html) · [Read the source](../examples/hosts/hosts.js)
+The page supplies the smaller preview. The viewer draws once at full quality after input stops. [Download the three host examples](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.6/integrations.html) · [Read the source](../examples/hosts/hosts.js)
 
 ![A storefront, a game item and a scroll-controlled website](integrations.png)
 
@@ -108,7 +108,7 @@ npm run benchmark
 
 Install Playwright Firefox and WebKit for `npm run test:engines`. The [comparison suite](../benchmarks/README.md#reproduce) uses separate, pinned test projects. [Roadmap](../ROADMAP.md) · [MIT license](../LICENSE)
 
-For the full lens demo, download the [render lab](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.5/hqrender.html). Try different lighting, materials and assembly positions before choosing your own defaults.
+For the full lens demo, download the [render lab](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.6/hqrender.html). Try different lighting, materials and assembly positions before choosing your own defaults.
 
 ![Lens material controls and HDR lighting](lab.png)
 

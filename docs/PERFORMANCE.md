@@ -8,9 +8,9 @@ Run `npm ci`, `npm run measure`, `npm run build:demo`, `npm run test:browser` an
 
 The reference run used Node.js 26 on Windows. The measurement script minifies each entry point separately with esbuild and uses gzip level 9. Development tools, examples and artwork are excluded from entry point sizes. Each entry includes its imports. Several share code, so adding these numbers would overcount.
 
-| Entry point in 0.1.0-alpha.4 | Minified bytes | Gzip bytes |
+| Entry point in 0.1.0-alpha.6 | Minified bytes | Gzip bytes |
 | --- | ---: | ---: |
-| Renderer | 35,152 | 13,753 |
+| Renderer | 36,397 | 14,252 |
 | Geometry codec | 6,277 | 2,751 |
 | GLB reader | 12,253 | 5,303 |
 | Radiance HDR decoder | 1,827 | 1,083 |
@@ -18,10 +18,10 @@ The reference run used Node.js 26 on Windows. The measurement script minifies ea
 | Model loader | 32,109 | 12,835 |
 | Image capture | 1,916 | 946 |
 | GLB writer | 7,721 | 3,423 |
-| Viewer including the core, loader, controls and capture | 71,927 | 27,748 |
+| Viewer including the core, loader, controls and capture | 73,179 | 28,255 |
 | Optional module worker | 28,462 | 11,391 |
 
-For direct browser use, `npm run build:sdk` includes the license and targets ES2022. Its complete browser module is 81,342 bytes (31,666 gzip). Its separately served worker is 29,561 bytes (12,110 gzip). A web server must enable compression to deliver compressed bytes.
+For direct browser use, `npm run build:sdk` includes the license and targets ES2022. Its complete browser module is 82,594 bytes (32,165 gzip). Its separately served worker is 29,561 bytes (12,110 gzip). A web server must enable compression to deliver compressed bytes.
 
 | Measurement | Reference result |
 | --- | ---: |
@@ -38,7 +38,11 @@ The measurement command times a single encode, the first decode and the median o
 
 ## Rendering cost by scene
 
-Run `npm run benchmark` to compare batching and culling on and off. With the previous Git tag available, use `npm run benchmark -- --previous` to compare against 0.1.0-alpha.3. The [script](../scripts/benchmark.mjs) builds both renderers in memory and runs them in the same headless Edge process. It draws 12 poses per batch, waits for a pixel readback and divides elapsed time by 12. There are 11 timed batches per renderer after warmup, alternating order. Values below are the median of three runs on Windows, Edge 159, Radeon RX 6900 XT. This measures batched throughput with a synchronization point. Use a separate latency measurement for input responsiveness.
+The [alpha.6 measurements](../benchmarks/FRAMES.md) cover material maps, HDR, cached shadows, camera orbits and repeated geometry. The [pixel comparison](../benchmarks/fidelity.json) checks alpha.5 against alpha.6 on the same device. All 120,000,000 pixels across 100 frames matched, including alpha. This release adds 499 gzip bytes to the core.
+
+### Historical baseline for instancing in alpha.4
+
+The following data was recorded on tag `v0.1.0-alpha.4`. Run `npm run benchmark` to compare batching and culling on and off. With the previous Git tag available, use `npm run benchmark -- --previous` to compare against 0.1.0-alpha.3. The [script](../scripts/benchmark.mjs) builds both renderers in memory and runs them in the same headless Edge process. It draws 12 poses per batch, waits for a pixel readback and divides elapsed time by 12. There are 11 timed batches per renderer after warmup, alternating order. Values below are the median of three runs on Windows, Edge 159, Radeon RX 6900 XT. This measures batched throughput with a synchronization point. Use a separate latency measurement for input responsiveness.
 
 | Scene | Previous → new geometry draws | Previous → new median ms per frame | Details |
 | --- | ---: | ---: | --- |
@@ -58,6 +62,6 @@ These are browser scheduling intervals. They include display pacing and cannot b
 
 ## Compatibility checks
 
-The 0.1.0-alpha.4 suite ran on Windows with Edge 159, Playwright Firefox 162 and Playwright WebKit 27.2. Each ran the same scene, 4K export, local imports, invalid input recovery, model replacement, context restoration, material map, HDR, shadow caching, interaction quality, instance equivalence, worker transfer, image encoding and rendering checks. Khronos glTF Validator checked generated files including the lens and a textured triangle. The distribution test uses Chromium to exercise the installed package, a consumer bundle, the native module and the HTML starter on loopback.
+The 0.1.0-alpha.6 suite ran on Windows with Edge 159, Playwright Firefox 162 and Playwright WebKit 27.2. Each ran the same scene, 4K export, local imports, invalid input recovery, model replacement, context restoration, material map, HDR, shadow caching, interaction quality, instance equivalence, worker transfer, image encoding and rendering checks. Khronos glTF Validator checked generated files including the lens and a textured triangle. The distribution test uses Chromium to exercise the installed package, a consumer bundle, the native module and the HTML starter on loopback.
 
 The narrow layout check uses a resized browser window. Playwright WebKit is a separate test runtime. Native Safari, real touch hardware, mobile browsers and integrated GPUs still require device testing.

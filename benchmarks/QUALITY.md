@@ -1,5 +1,7 @@
 # Glass, metal and light
 
+[Water Bottle and Metal-Rough Spheres · materials, HDR, shadows and frame times](FRAMES.md) · [Six WebGL viewers](README.md)
+
 **One GLB. One camera. Three lighting setups.** Look at the two light strips reflected in the glass and the fine diamond pattern on the focus ring. HQRender.js produces both with its built-in studio and no HDR file.
 
 ![Same 35 mm lens, HQRender.js studio and Three.js with two directional lights and a hemisphere light](screenshots/lens-pair.png)
@@ -10,9 +12,9 @@
 
 | Setup | Glass contrast | Knurl contrast | Orbit time per frame |
 | --- | ---: | ---: | ---: |
-| HQRender.js · built-in studio | **61.1** | 94.9 | 0.313 ms |
-| Three.js · two directional lights + hemisphere | 4.7 | 25.9 | 0.175 ms |
-| Three.js · RoomEnvironment + ACES | 11.3 | **110.5** | **0.167 ms** |
+| HQRender.js · built-in studio | **61.1** | 94.9 | 0.238 ms |
+| Three.js · two directional lights + hemisphere | 4.7 | 25.9 | 0.167 ms |
+| Three.js · RoomEnvironment + ACES | 11.3 | **110.5** | **0.154 ms** |
 
 The studio gave the glass the strongest reflection. Three.js with RoomEnvironment brought out the most contrast in the metal and rendered the orbit fastest. The knurl is geometry in the same file. Contrast measures light and dark separation in these patches. Physical accuracy would require a calibrated photograph.
 
@@ -25,11 +27,13 @@ All three renders use the same 5,082,628-byte GLB, 153,356 triangles, 1600 × 12
 
 Contrast is the 95th minus 5th percentile of 8-bit display luma (0.2126 R + 0.7152 G + 0.0722 B). Coordinates in the full render start at the top left. Glass covers (650, 595), 100 × 85 pixels. The knurled ring covers (1148, 570), 56 × 100 pixels. The two regions are specific to this camera.
 
-Run `npm ci`, `npm ci --prefix benchmarks/three --ignore-scripts` and `node benchmarks/orbit.mjs`. The harness records 63 batches of 24 camera poses after three warm-up batches, rotating the order. A one-pixel GPU readback ends each batch. The table gives the median batch time divided by 24, excluding loading and presentation. Windows, Edge 159, Radeon RX 6900 XT. Results and uncropped images go to `dist/orbit/`.
+Run `npm ci`, `npm ci --prefix benchmarks/three --ignore-scripts` and `node benchmarks/orbit.mjs`. Each process records 64 batches of 24 camera poses after eight warm-up batches, rotating the order. We pool three fresh processes using [the frame suite](FRAMES.md#reproduce). A one-pixel GPU readback ends each batch. The table gives the median batch time divided by 24, excluding loading and presentation. Windows, Edge 159, Radeon RX 6900 XT. Results and uncropped images go to `dist/orbit/`.
 
 </details>
 
 ## Fine edges and compression
+
+The [100-frame regression](fidelity.json) compares alpha.6 with alpha.5 at two resolutions. The 120 million RGBA pixels matched exactly on the test PC.
 
 Rendering at 1600 × 1200 for an 800 × 600 product photo cut mean edge error from **5.44 to 1.98** against our 3200 × 2400 reference. Left to right, native, 2× and 4×.
 

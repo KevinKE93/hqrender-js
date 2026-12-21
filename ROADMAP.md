@@ -25,6 +25,8 @@ HQRender.js is an embeddable JavaScript renderer for interactive products, games
 
 **0.1.0-alpha.5 — product comparison.** Published matched-camera studio renders, local contrast and orbit timings. A single package README links to the Chinese edition. The renderer is unchanged from alpha.4.
 
+**0.1.0-alpha.6 — frame time and visual parity.** Specialized static GLB shading, reused visible instance groups and reduced redundant GPU work. Added [material, HDR and shadow comparisons](benchmarks/FRAMES.md) on two public assets, CPU submission timings and a strict pixel regression against alpha.5. Further work targets the full-screen contact pass and multisample resolve cost on high-resolution screens.
+
 **0.1 — integration.** Validate on physical Safari, integrated and mobile GPUs. Extend multi-touch, error recovery and asset lifetime coverage. Keep the manual renderer small. Track time to first useful frame, peak memory and frame intervals separately.
 
 **0.2 — asset interoperability.** Evaluate externally supplied file sets and compressed textures. Compare material fidelity, geometry precision and decode times across multiple assets. Measure progressive display with real preview assets and slow networks.
