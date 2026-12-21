@@ -107,6 +107,8 @@ export async function encodeGLB(scene, { includeHidden=false, textures='embed', 
     const mat = {name, pbrMetallicRoughness:pbr, doubleSided:!!m.doubleSided};
     if (glass) mat.alphaMode = 'BLEND';
     if (m.index) warnings.add('Procedural finishes and glass use approximate standard materials.');
+    if (m.reflection !== 1 || m.diffuse !== 1 || m.specular !== 1)
+      warnings.add('GLB omits per-material reflection, diffuse and specular multipliers.');
     if (m.emissive.some(x => x>1)) warnings.add('Emission above 1 was clamped to the glTF core range.');
     mat.emissiveFactor = m.emissive.map(v => Math.min(1,v));
     if (mapped) {

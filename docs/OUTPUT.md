@@ -56,7 +56,7 @@ The GLB writer exports the current posed triangles, indexed geometry, normals, U
 | `includeHidden` | `false` | Hidden parts are omitted. Set true to export them as visible geometry. |
 | `textures` | `'embed'` | Convert the five supported maps to embedded PNGs. Reuse identical image objects. Set `'omit'` to export just geometry and material factors. |
 
-Check the returned warnings. Procedural finishes and glass use approximate PBR values. Emission above one is clamped. Textures without UVs are skipped. PNG conversion requires a canvas, with a limit of 16,777,216 pixels per image. The writer caps the binary chunk at 512 MiB. Peak memory can be higher. Readers, including the SDK's [GLB reader](GLB.md), can impose lower limits. The file contains static meshes. Lighting, camera, shader effects, sound, application logic and animation tracks are outside this format adapter.
+Check the returned warnings. Procedural finishes and glass use approximate PBR values. Non-unit `reflection`, `diffuse` and `specular` multipliers are reported and omitted from GLB. [SGL 1](COMPATIBILITY.md#sgl-1) retains those controls for the SDK. Emission above one is clamped. Textures without UVs are skipped. PNG conversion requires a canvas, with a limit of 16,777,216 pixels per image. The writer caps the binary chunk at 512 MiB. Peak memory can be higher. Readers, including the SDK's [GLB reader](GLB.md), can impose lower limits. The file contains static meshes. Lighting, camera, shader effects, sound, application logic and animation tracks are outside this format adapter.
 
 ## Pack at build time
 

@@ -50,6 +50,10 @@ in vec3 V;
 in vec3 localPos;
 in vec2 st;
 uniform vec4 material, intensity;
+#ifdef RESPONSE
+// Indirect diffuse, total diffuse, direct specular, reflected environment.
+uniform vec4 response;
+#endif
 uniform vec3 tint;
 uniform float exposure, roughness;
 uniform int kind;
@@ -165,6 +169,10 @@ void main(){
     vec3 sky=studio(refl,blur)*intensity.w*ao;
     vec3 ambient=vec3((.19+.085*n.z)*ao);
 #endif
+#ifdef RESPONSE
+    sky*=response.w;
+    ambient*=response.x;
+#endif
     if(kind==4){
         float panel=strip(refl.y*.91+refl.z*.41,-.58,-.22,.20);
         pixel=vec4(tone((.4+sky)*mix(vec3(.28,.5,.82),c.rgb,.22)*tint*exposure+emission*exposure),.028+panel*.055+.55*f);
@@ -204,15 +212,27 @@ void main(){
     float highlights=2.7*mainLight*pow(max(dot(n,normalize(key+v)),0.),power)
                     +1.9*intensity.y*pow(max(dot(n,normalize(side+v)),0.),power)
                     +2.2*intensity.z*pow(max(dot(n,normalize(rim+v)),0.),power);
+#ifdef RESPONSE
+    diff*=response.y;
+    highlights*=response.z;
+#endif
     vec3 rgb=spec+F*highlights+diff*(1.-metal);
+#ifdef FINISHES
     if(kind==5)rgb=diff*1.20+spec*.34+base*.51;
+#endif
+    // Keep intermediate diffuse and specular values live to preserve rounding
+    // across plain and patterned draws on drivers that contract instructions.
     if(kind==2)rgb=diff+spec*.33+highlights*.014;
+#ifdef FINISHES
     if(kind==6)rgb=base*(1.05+.33*front);
     if(kind==7)rgb=base*(.82+sky*.87+highlights);
     if(kind==8)rgb=base*(.43+.84*sky+.65*ndv)+highlights*.27+f*vec3(.8,.27,.36);
     if(kind==11)rgb=base*(.25+.64*sky);
+#endif
     vec3 outColor=tone(max(rgb,vec3(0.))*exposure*tint+emission*exposure);
+#ifdef FINISHES
     if(kind==5)outColor=mix(outColor,vec3(1.,.985,.962),.29);
+#endif
     pixel=vec4(outColor,1.);
 }`;
 

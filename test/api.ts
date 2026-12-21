@@ -1,4 +1,4 @@
-import { createStudio, type Scene } from 'hqrender-js';
+import { createStudio, materialPreset, type Lighting, type Material, type MaterialPresetName, type Scene } from 'hqrender-js';
 import { decodeHDR, type EnvironmentMap } from 'hqrender-js/hdr';
 import { decodeScene, encodeScene } from 'hqrender-js/codec';
 import { decodeGLB } from 'hqrender-js/glb';
@@ -22,6 +22,7 @@ async function viewer(canvas: HTMLCanvasElement, source: ModelSource, signal: Ab
       normalMap, normalScale: .5, emissive: [.1,0,0], occlusionStrength: .8,
       metallicRoughnessMap: null, occlusionMap: null, emissiveMap: null
     });
+    view.setLighting({ ambient: .7, diffuse: .9, reflection: 1.2, specular: 1 });
     view.fit({ yaw: 30 });
     const before = view.studio.getSettings();
     const rgba: ImageData = view.pixels({ width: 256 });
@@ -37,10 +38,28 @@ async function viewer(canvas: HTMLCanvasElement, source: ModelSource, signal: Ab
   } finally { view.dispose(); }
 }
 
+function preset(name: MaterialPresetName): Material {
+  const options: Partial<Material> = { diffuse: 0, reflection: 1.3, specular: .7 };
+  return materialPreset(name, options);
+}
+
+function invalidInputs() {
+  // @ts-expect-error Preset names are case-sensitive.
+  materialPreset('Gold');
+  // @ts-expect-error Ambient is a global lighting control.
+  materialPreset('ceramic', { ambient: .5 });
+  // @ts-expect-error Multipliers are numbers.
+  materialPreset('brushedSteel', { specular: '1' });
+}
+
 function inspectLight(canvas: HTMLCanvasElement, bytes: Uint8Array) {
   const environment: EnvironmentMap = decodeHDR(bytes);
-  const studio = createStudio(canvas,{ lighting:{ environment, environmentIntensity: .75 } });
-  studio.setLighting({shadowStrength:.8});
+  // A complete v0.1.0-alpha.6 lighting object remains valid.
+  const lighting: Lighting = { environment, environmentIntensity: .75, shadowStrength: .8,
+    exposure: 1, rotation: 0, key: 1, fill: 1, rim: 1, reflection: 1, tint: [1,1,1], background: 'studio' };
+  const studio = createStudio(canvas, { lighting });
+  const { ambient, diffuse, specular } = studio.getSettings().lighting;
+  studio.setLighting({ ambient: ambient / 2, diffuse: diffuse * 1.1, specular: specular + .2 });
   studio.setQuality({shadowMapSize:2048});
   const {shadowDraws,instancedDraws,culled} = studio.render();
   studio.setLighting({environment:null});
@@ -70,7 +89,8 @@ async function example(canvas: HTMLCanvasElement, scene: Scene) {
   const packed = await encodeScene(scene);
   renderer.setScene(await decodeScene(packed));
   renderer.setTransform('mesh', { rotation: [0, 8, 0], scale: 0.8 });
-  renderer.setMaterial('metal', { color: [0.35, 0.12, 0.04], finish: 'brushed' });
+  renderer.setMaterial('metal', materialPreset('brushedSteel', { color: [0.35, 0.12, 0.04], reflection: .8 }));
+  renderer.setMaterial('metal', { diffuse: .5, specular: 1.2 });
   renderer.setLighting({ key: 0.8, fill: 0.7, rim: 1, tint: [1,1,1], exposure: 1 });
   renderer.setCamera({ yaw: 10, fov: 35 });
   renderer.setQuality({ maxPixels: 8_400_000, samples: 0, occlusion: false });

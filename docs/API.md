@@ -49,15 +49,28 @@ Use one renderer per canvas. Size the canvas using CSS and pass the displayed di
 | `setTransform(id, patch)` | Change position, Euler rotation, positive uniform scale or visibility. Only the supplied fields change. |
 | `setMaterial(name, patch)` | Update all parts sharing this material. Set `albedo: null` to remove a map. |
 | `setCamera(patch)` | Set `target`, `yaw`, `pitch`, `roll`, vertical `fov` in degrees and positive `distance`. Near/far planes are 0.01× and 64× distance. |
-| `setLighting(patch)` | Set `exposure`, `rotation` in degrees, `tint`, `key`, `fill`, `rim`, `reflection`, `background`, [HDR environment](ENVIRONMENT.md), `environmentIntensity` or `shadowStrength`. |
+| `setLighting(patch)` | Set `exposure`, `rotation` in degrees, `tint`, `key`, `fill`, `rim`, `ambient`, `diffuse`, `specular`, `reflection`, `background`, [HDR environment](ENVIRONMENT.md), `environmentIntensity` or `shadowStrength`. |
 | `setQuality(patch)` | Set `samples` (0, 2 or 4), `maxPixels` (default 8,400,000), `occlusion`, `shadowMapSize`, `instancing` and `culling`. MSAA is capped by device support. |
 | `resize(width, height, pixelRatio?)` | Set the desired CSS dimensions and scale. Zooming a page or moving between screens may require a new pixel ratio. |
-| `render()` | Draw one frame. Return drawing buffer width, height, actual samples, visible triangle count and geometry draw calls. See [batch counters](BATCHES.md) for `culled` and `instancedDraws`. `shadowDraws` counts separate depth draws. The composite pass is excluded. |
+| `render()` | Draw one frame. Return drawing buffer width, height, actual samples, visible triangle count and geometry draw calls. See [batch counters](BATCHES.md) for `culled` and `instancedDraws`. `shadowDraws` counts separate depth draws. The composite pass is excluded. On a background-only redraw, `reused` is true, `draws` is zero and `triangles` describes the retained image. |
 | `dispose()` | Release SDK-owned GPU objects and event listeners. Calling twice is safe. Reuse the canvas by creating a new renderer. |
 
 Subscribe to `webglcontextlost` to pause your own loop. The SDK retains geometry and reuploads the current scene after restoration, draws one frame and calls the optional `onRestore` callback. The application disposes its own listeners, bitmaps, observers and animation handles.
 
 ## Materials and lighting
+
+Start with [six material presets](MATERIALS.md#start-with-a-preset) or pass your own parameters. Set [ambient light, diffuse response, highlights and reflections](ENVIRONMENT.md#control-the-light) independently. A material's reflection, diffuse and specular multipliers combine with the global ones. A value of 1 preserves the existing response.
+
+```js
+import { materialPreset } from 'hqrender-js';
+
+studio.setLighting({ ambient: 0.7, diffuse: 1.1, reflection: 1.2, specular: 0.9 });
+studio.setMaterial('housing', materialPreset('brushedSteel', { roughness: 0.28 }));
+studio.setMaterial('grip', { reflection: 0.25, diffuse: 1.15 });
+studio.render();
+```
+
+A backdrop edit can reuse the offscreen image and its depth. Call `setLighting({ background })` on its own, then `render()`. The renderer composites against the new background, including reflections, glass coverage and contact shading. Camera changes, transforms, replacement geometry, material edits, quality changes and other light changes require a fresh surface draw. A change to the actual drawing buffer dimensions also forces a fresh draw. The SDK still owns its WebGL context. For a static page, prefer drawing on demand to submitting unchanged frames.
 
 Supply linear RGB triples in [0,1], metalness and roughness in [0,1]. Choose one of `plain`, `stripe`, `leather`, `frost`, `glass`, `enamel`, `ink`, `polished`, `gem`, `brushed`, `satin` or `engraved`. The patterned finishes use local coordinates. The examples use millimetre-scale units.
 

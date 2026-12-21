@@ -10,6 +10,12 @@ export interface Material {
   metalness?: number;
   roughness?: number;
   finish?: Finish;
+  /** Environment reflections. Nonnegative linear multiplier, default 1. */
+  reflection?: number;
+  /** Direct and indirect diffuse light. Nonnegative linear multiplier, default 1. */
+  diffuse?: number;
+  /** Direct highlights. Nonnegative linear multiplier, default 1. */
+  specular?: number;
   /** Opaque base colour texture, decoded as sRGB. v=0 is the source image's first row. */
   albedo?: TexImageSource | null;
   /** Tangent-space RGB in linear data, with positive Y along increasing V. */
@@ -28,6 +34,9 @@ export interface Material {
   emissiveMap?: TexImageSource | null;
   doubleSided?: boolean;
 }
+export type MaterialPresetName = 'gold'|'brushedSteel'|'ceramic'|'leather'|'glass'|'mattePlastic';
+/** Returns a fresh material. Supplied texture sources are shared by reference. */
+export function materialPreset(name: MaterialPresetName, overrides?: Partial<Material>): Material;
 export interface Transform {
   /** Translation in world units, rotation in degrees around local X, then Y, then Z. */
   position?: Vec3;
@@ -68,11 +77,18 @@ export interface Lighting {
   exposure: number;
   /** Rotate the environment, in degrees. */
   rotation: number;
-  /** Relative intensities of the main, fill, rim, and reflected lighting. */
+  /** Relative intensities of the main, fill and rim lights. */
   key: number;
   fill: number;
   rim: number;
+  /** Environment reflections. Nonnegative linear multiplier, default 1. */
   reflection: number;
+  /** Indirect diffuse light. Nonnegative linear multiplier, default 1. */
+  ambient?: number;
+  /** Direct and indirect diffuse light. Nonnegative linear multiplier, default 1. */
+  diffuse?: number;
+  /** Direct highlights. Nonnegative linear multiplier, default 1. */
+  specular?: number;
   /** Linear RGB tint. */
   tint: Vec3;
   /** Background is an sRGB triple, a transparent canvas, or a studio gradient. */
@@ -104,6 +120,8 @@ export interface Stats {
   draws: number;
   instancedDraws: number;
   culled: number;
+  /** True on a backdrop-only composite. The triangle count describes the cached geometry. */
+  reused: boolean;
   /** Depth-only submissions. Zero for a cached shadow map. */
   shadowDraws: number;
 }
@@ -112,7 +130,7 @@ export interface Studio {
   /** Snapshot of the public settings. Width and height are logical CSS pixels. */
   getSettings(): {
     camera: Camera;
-    lighting: Lighting;
+    lighting: Required<Lighting>;
     quality: Quality;
     width: number;
     height: number;

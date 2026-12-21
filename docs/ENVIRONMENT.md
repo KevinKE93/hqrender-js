@@ -30,10 +30,35 @@ view.setLighting({ environment: null });       // restore studio reflections
 | Option | Behavior |
 | --- | --- |
 | `environment` | Supply a decoded panorama or a new `EnvironmentMap` object. The default `null` uses the built-in studio lighting. |
-| `environmentIntensity` | Nonnegative linear multiplier for the panorama. Defaults to 1. Use 0 to suppress environmental light. |
+| `environmentIntensity` | Nonnegative linear multiplier for the panorama. Defaults to 1. Use 0 to suppress the panorama lighting. This setting has no effect while `environment` is `null`. |
 | `rotation` | Rotate the lighting rig around +Y in degrees. At 0°, a front-facing mirror at the center of the view samples the panorama center. At 90°, it samples three quarters across. |
-| `reflection` | Adjust specular reflections independently of the diffuse contribution. |
+| `ambient` | Scale the indirect diffuse light from the studio or panorama. |
+| `diffuse` | Scale direct and indirect diffuse shading together. |
+| `specular` | Scale direct highlights from the key, fill and rim lights. |
+| `reflection` | Scale reflections of the studio or panorama. |
 | `exposure` | Adjust overall brightness, including direct lights and emission. |
+
+`ambient`, `diffuse`, `specular` and `reflection` are finite, nonnegative linear multipliers with a default of 1. Zero disables a term and values above 1 boost it. Emission is independent of these controls. A patch leaves unspecified settings unchanged. Use `view.studio.getSettings().lighting` to inspect the current values.
+
+For example, keep the product's soft fill light, reduce glare from the direct lights and leave reflections at their original intensity.
+
+```js
+view.setLighting({
+  key: 1, fill: 1, rim: 1,
+  ambient: 1, diffuse: 1, specular: 0.4, reflection: 1
+});
+```
+
+[Material controls](MATERIALS.md#balance-light-on-a-single-material) let you tune selected surfaces. The standard shading model uses these multipliers before tone mapping.
+
+| Contribution | Combined multiplier |
+| --- | --- |
+| Indirect diffuse | `lighting.ambient × lighting.diffuse × material.diffuse` |
+| Direct diffuse | `lighting.diffuse × material.diffuse` |
+| Direct highlights | `lighting.specular × material.specular` |
+| Reflections | `lighting.reflection × material.reflection` |
+
+With a panorama loaded, `environmentIntensity` also scales both indirect terms. The key, fill and rim intensities apply to each light's direct contributions. A fully metallic material has no standard diffuse term, so use a nonmetallic surface such as `ceramic` to evaluate `ambient`. Stylized finishes can skip some terms. For a lighting comparison, keep the camera, exposure, tint and tone mapping fixed.
 
 ## Generate a map from code
 

@@ -5,6 +5,8 @@ import { createBatches } from './batches.js';
 import { uploadEnvironment } from './environment.js';
 import { createShadows } from './shadows.js';
 
+export { materialPreset } from './state.js';
+
 const owners = new WeakSet();
 
 export function createStudio(canvas, options = {}) {
@@ -27,16 +29,22 @@ export function createStudio(canvas, options = {}) {
   catch (error) { gpu.dispose(); throw error; }
   let geometry = upload(gl, []), disposed = false, lost = false;
   let batches = createBatches(gl,geometry.meshes);
-  let poseRevision=0;
+  let poseRevision=0, customSurfaces=0;
+  // The offscreen attachments survive presentation. A backdrop only needs
+  // composition. Relighting can reuse the resolved depth of an unchanged pose.
+  let previousFrame, resolvedDepth, backdropOnly=false;
+  function invalidateGeometry() { previousFrame=resolvedDepth=null; }
   let solid = [], transparent = [], detailed = false, finishes = false;
   const guard = () => { if (disposed) throw Error('Renderer disposed'); };
   const active = () => { guard(); if (lost) throw Error('WebGL context lost'); };
   function prepare(mat, previous, patch) {
+    mat.custom = mat.reflection!==1 || mat.specular!==1 || mat.diffuse!==1;
     mat.maps = uploadTextures(gl, mat, previous, patch);
     mat.mask = mat.maps.reduce((flags,tex,i) => tex ? flags | (1 << i) : flags, 0);
     mat.detailed = !!(mat.mask & ~1) || mat.emissive.some(v => v !== 0);
   }
   function arrange() {
+    invalidateGeometry();
     shadows?.invalidate();
     solid = []; transparent = []; detailed = false; finishes = false;
     for (const mesh of geometry.meshes) {
@@ -65,6 +73,8 @@ export function createStudio(canvas, options = {}) {
       geometry.dispose();
       for (const mat of state.materials.values()) releaseTextures(gl, mat.maps);
     }
+    customSurfaces=0;
+    for (const mat of next.materials.values()) if (mat.custom) customSurfaces++;
     state = next;
     geometry = replacement;
     batches = createBatches(gl,geometry.meshes);
@@ -88,12 +98,41 @@ export function createStudio(canvas, options = {}) {
     width = w;
     height = h;
   }
+  function composite(target) {
+    const {w,h}=target, {near,far,focal}=cam;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+    gl.bindVertexArray(null);
+    gl.useProgram(gpu.post.handle);
+    const post = gpu.post.uniforms;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, target.color);
+    gl.uniform1i(post.art, 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, target.depth);
+    gl.uniform1i(post.depth, 1);
+    gl.uniform2f(post.planes, near, far);
+    gl.uniform1f(post.aspect, w / h);
+    gl.uniform2f(post.kernel, focal * 0.5, cam.distance / 150);
+    gl.uniform4fv(post.backdrop, light.backdrop);
+    gl.uniform1i(post.detail, q.occlusion ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
   function render() {
     active();
     const scale = Math.min(ratio, Math.sqrt(q.maxPixels / (width * height)), gpu.maxSize / Math.max(width, height));
     const w = Math.max(1, Math.floor(width * scale)), h = Math.max(1, Math.floor(height * scale));
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
+    if (backdropOnly && previousFrame && previousFrame.target.w===w && previousFrame.target.h===h) {
+      gl.viewport(0, 0, w, h);
+      const {target,triangles,culled}=previousFrame;
+      composite(target);
+      return { width:w, height:h, samples:target.samples, triangles, draws:0, instancedDraws:0, culled, shadowDraws:0, reused:true };
+    }
+    backdropOnly=false;
+    previousFrame=null;
     const {groups,culled,hasInstances} = batches.prepare(solid,cam,w/h,q,poseRevision);
     const size = Math.min(q.shadowMapSize,gpu.maxSize);
     if (shadows && shadows.size !== size) { shadows.dispose(); shadows=null; }
@@ -109,7 +148,8 @@ export function createStudio(canvas, options = {}) {
     gl.disable(gl.BLEND);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const program = gpu.surfaceProgram(detailed,!!environment,shadowed,hasInstances,finishes);
+    const custom = customSurfaces>0 || light.ambient!==1 || light.specular!==1 || light.diffuse!==1;
+    const program = gpu.surfaceProgram(detailed,!!environment,shadowed,hasInstances,finishes,custom);
     gl.useProgram(program.handle);
     const u = program.uniforms;
     const { near, far, eye, focal, matrix } = cam;
@@ -143,6 +183,11 @@ export function createStudio(canvas, options = {}) {
         }
         gl.uniform4f(u.material, color[0], color[1], color[2], metalness);
         gl.uniform1f(u.roughness, roughness);
+        if (custom && (!last || last.diffuse!==surface.diffuse || last.specular!==surface.specular ||
+            last.reflection!==surface.reflection)) {
+          gl.uniform4f(u.response, light.ambient, light.diffuse*surface.diffuse,
+            light.specular*surface.specular, surface.reflection);
+        }
         if (previousKind !== index) gl.uniform1i(u.kind, index);
         if (previousMap !== (mask & 1)) gl.uniform1i(u.mapped, mask & 1);
         previousKind = index;
@@ -202,28 +247,13 @@ export function createStudio(canvas, options = {}) {
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, target.fb);
       // Only the contact shading pass samples depth. Resolving MSAA depth can
       // require a separate full-screen GPU pass on some WebGL backends.
-      const bits = gl.COLOR_BUFFER_BIT | (q.occlusion ? gl.DEPTH_BUFFER_BIT : 0);
+      const bits = gl.COLOR_BUFFER_BIT | (q.occlusion && resolvedDepth!==target ? gl.DEPTH_BUFFER_BIT : 0);
       gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, bits, gl.NEAREST);
     }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.disable(gl.DEPTH_TEST);
-    gl.disable(gl.CULL_FACE);
-    gl.bindVertexArray(null);
-    gl.useProgram(gpu.post.handle);
-    const post = gpu.post.uniforms;
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, target.color);
-    gl.uniform1i(post.art, 0);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, target.depth);
-    gl.uniform1i(post.depth, 1);
-    gl.uniform2f(post.planes, near, far);
-    gl.uniform1f(post.aspect, w / h);
-    gl.uniform2f(post.kernel, focal * 0.5, cam.distance / 150);
-    gl.uniform4fv(post.backdrop, light.backdrop);
-    gl.uniform1i(post.detail, q.occlusion ? 1 : 0);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    return { width: w, height: h, samples: target.samples, triangles, draws, instancedDraws, culled, shadowDraws };
+    if (q.occlusion) resolvedDepth=target;
+    previousFrame={target,triangles,culled};
+    composite(target);
+    return { width: w, height: h, samples: target.samples, triangles, draws, instancedDraws, culled, shadowDraws, reused:false };
   }
   owners.add(canvas);
   canvas.addEventListener('webglcontextlost', lose);
@@ -235,10 +265,11 @@ export function createStudio(canvas, options = {}) {
       const { target, yaw, pitch, roll, fov, distance } = cam;
       const { exposure, rotation, tint, background, key, fill, rim, reflection } = light;
       const { maxPixels, samples, occlusion, instancing, culling, shadowMapSize } = q;
-      const { environment, environmentIntensity, shadowStrength } = light;
+      const { environment, environmentIntensity, shadowStrength, ambient, diffuse, specular } = light;
       return {
         camera: { target: [...target], yaw, pitch, roll, fov, distance },
-        lighting: { exposure, rotation, tint: [...tint], key, fill, rim, reflection, environment, environmentIntensity, shadowStrength,
+        lighting: { exposure, rotation, tint: [...tint], key, fill, rim, reflection, ambient, diffuse, specular,
+          environment, environmentIntensity, shadowStrength,
           background: typeof background === 'string' ? background : [...background] },
         quality: { maxPixels, samples, occlusion, instancing, culling, shadowMapSize },
         width, height, pixelRatio: ratio
@@ -251,6 +282,7 @@ export function createStudio(canvas, options = {}) {
       const part = state.parts.get(id);
       if (!part) throw Error('Unknown part: ' + id);
       transform(part, patch);
+      invalidateGeometry();
       poseRevision++;
       shadows?.invalidate();
     },
@@ -260,11 +292,15 @@ export function createStudio(canvas, options = {}) {
       if (!current) throw Error('Unknown material: ' + name);
       const next = material({ ...current, ...patch });
       prepare(next, current, patch);
+      // Toggling back-face culling changes depth even on an opaque material.
+      if (current.doubleSided!==next.doubleSided) resolvedDepth=null;
+      previousFrame=null;
       const reclassify = current.finish !== next.finish || current.detailed !== next.detailed;
+      if (current.custom !== next.custom) customSurfaces += next.custom ? 1 : -1;
       Object.assign(current, next);
       if (reclassify) arrange();
     },
-    setCamera(patch) { guard(); cam = camera({ ...cam, ...patch }); },
+    setCamera(patch) { guard(); cam = camera({ ...cam, ...patch }); invalidateGeometry(); },
     setLighting(patch) {
       guard();
       const next = lighting({ ...light, ...patch });
@@ -274,9 +310,16 @@ export function createStudio(canvas, options = {}) {
         environment = texture;
       }
       if (next.rotation !== light.rotation) shadows?.invalidate();
+      backdropOnly=Object.keys(patch).length===1 && Object.hasOwn(patch,'background');
+      if (!backdropOnly) previousFrame=null;
       light = next;
     },
-    setQuality(patch) { guard(); q = quality({ ...q, ...patch }); },
+    setQuality(patch) {
+      guard();
+      const next=quality({ ...q, ...patch });
+      if (Object.keys(q).some(k=>q[k]!==next[k])) invalidateGeometry();
+      q=next;
+    },
     resize, render,
     dispose() {
       if (disposed) return;
@@ -293,6 +336,7 @@ export function createStudio(canvas, options = {}) {
       gpu.dispose();
       geometry = gpu = state = batches = shadows = environment = light = null;
       solid = transparent = [];
+      invalidateGeometry();
       owners.delete(canvas);
     }
   };

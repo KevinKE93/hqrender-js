@@ -22,16 +22,38 @@ export function quality(q) {
   return q;
 }
 
+const presets = {
+  gold: { color: [1, .72, .29], metalness: 1, roughness: .18 },
+  brushedSteel: { color: [.56, .59, .63], metalness: 1, roughness: .34, finish: 'brushed' },
+  ceramic: { color: [.82, .79, .73], roughness: .2 },
+  leather: { color: [.17, .055, .025], roughness: .72, finish: 'leather', reflection: .65, specular: .55 },
+  glass: { color: [.86, .94, 1], roughness: .08, finish: 'glass' },
+  mattePlastic: { color: [.08, .12, .19], roughness: .78, reflection: .5, specular: .35 }
+};
+
+export function materialPreset(name, overrides = {}) {
+  if (typeof name !== 'string' || !Object.hasOwn(presets, name)) throw RangeError('Unknown material preset');
+  if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides))
+    throw TypeError('Expected material overrides');
+  return snapshotMaterial(material({ ...presets[name], ...overrides }));
+}
+
+function multipliers({ reflection = 1, diffuse = 1, specular = 1 }) {
+  return { reflection: number(reflection, 'reflection', 0), diffuse: number(diffuse, 'diffuse', 0),
+    specular: number(specular, 'specular', 0) };
+}
+
 export function material(m) {
   const index = finishes.indexOf(m.finish ?? 'plain');
   if (index === -1) throw Error('Unknown finish ' + m.finish);
+  if (m.doubleSided !== undefined && typeof m.doubleSided !== 'boolean') throw TypeError('Invalid doubleSided');
   const color = triple(m.color, 'color', 0, 1);
   const metalness = number(m.metalness ?? 0, 'metalness', 0, 1);
   const roughness = number(m.roughness ?? 0.35, 'roughness', 0, 1);
   const normalScale = number(m.normalScale ?? 1, 'normalScale');
   const occlusionStrength = number(m.occlusionStrength ?? 1, 'occlusionStrength', 0, 1);
   const emissive = triple(m.emissive ?? [0,0,0], 'emissive', 0);
-  return { ...m, color, index, metalness, roughness, normalScale, occlusionStrength, emissive };
+  return { ...m, ...multipliers(m), color, index, metalness, roughness, normalScale, occlusionStrength, emissive };
 }
 
 export function lighting(opts) {
@@ -42,10 +64,13 @@ export function lighting(opts) {
   const backdrop = opts.background === 'studio' ? [0, 0, 0, -1]
     : opts.background === 'transparent' ? [0, 0, 0, 0]
     : [...triple(opts.background, 'background', 0, 1), 1];
-  return { ...opts, backdrop, exposure: number(opts.exposure, 'exposure', 0),
+  const controls = multipliers(opts);
+  const { ambient = 1 } = opts;
+  return { ...opts, ...controls, ambient: number(ambient, 'ambient', 0),
+    backdrop, exposure: number(opts.exposure, 'exposure', 0),
     background: typeof opts.background === 'string' ? opts.background : backdrop.slice(0,3),
     tint: triple(opts.tint, 'tint', 0),
-    intensity: ['key', 'fill', 'rim', 'reflection'].map(k => number(opts[k], k, 0)),
+    intensity: [number(opts.key, 'key', 0), number(opts.fill, 'fill', 0), number(opts.rim, 'rim', 0), controls.reflection],
     matrix: [s, c, 0, 0, 0, 1, -c, s, 0] };
 }
 
@@ -119,14 +144,17 @@ export function validateScene(input) {
 }
 
 // Deliberately whitelist public data. Never expose GPU handles or derived matrices.
+function snapshotMaterial(m) {
+  const { metalness, roughness, normalScale, occlusionStrength, reflection, diffuse, specular } = m;
+  const copy = { color: [...m.color], metalness, roughness, finish: finishes[m.index],
+    doubleSided: m.doubleSided ?? false, normalScale, occlusionStrength, emissive: [...m.emissive],
+    reflection, diffuse, specular };
+  for (const slot of textureSlots) if (m[slot] !== undefined) copy[slot] = m[slot];
+  return copy;
+}
+
 export function snapshot(state) {
-  const materials = Object.fromEntries(Array.from(state.materials, ([name, m]) => {
-    const { metalness, roughness, normalScale, occlusionStrength } = m;
-    const copy = { color: [...m.color], metalness, roughness, finish: finishes[m.index],
-      doubleSided: m.doubleSided ?? false, normalScale, occlusionStrength, emissive: [...m.emissive] };
-    for (const slot of textureSlots) if (m[slot] !== undefined) copy[slot] = m[slot];
-    return [name, copy];
-  }));
+  const materials = Object.fromEntries(Array.from(state.materials, ([name, m]) => [name, snapshotMaterial(m)]));
   const parts = Array.from(state.parts.values(), p => {
     const { id, material, positions, normals, indices, scale, visible } = p;
     const copy = { id, material, positions, normals, indices, scale, visible,

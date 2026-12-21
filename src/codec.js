@@ -6,6 +6,7 @@ const META_LIMIT = 4 * 1024 * 1024;
 const properties = ['positions', 'normals', 'texcoords', 'indices'];
 const kinds = ['positions', 'normals', 'texcoords', 'indices', 'indices'];
 const widths = [2, 1, 4, 2, 4];
+const multipliers = ['reflection', 'diffuse', 'specular'];
 
 function check(ok, reason) {
   if (!ok) throw new Error('SGL: ' + reason);
@@ -22,6 +23,8 @@ function validate({ materials, parts }) {
     for (const slot of ['albedo','normalMap','metallicRoughnessMap','occlusionMap','emissiveMap']) {
       check(m[slot] == null, 'externalize ' + slot + ' textures before encoding');
     }
+    for (const k of multipliers)
+      check(m[k] === undefined || (Number.isFinite(m[k]) && m[k] >= 0), 'invalid material ' + k);
     check((m.roughness === undefined || unit(m.roughness)) &&
           (m.metalness === undefined || unit(m.metalness)) &&
           (m.emissive === undefined || (vector(m.emissive) && m.emissive.every(x=>x>=0))) &&
@@ -211,7 +214,13 @@ export async function encodeScene(scene) {
     at += size;
   });
   verifyParts(parts, blocks);
-  const metadata = new TextEncoder().encode(JSON.stringify({ materials: scene.materials, parts, blocks }));
+  // Preserve SGL 1 metadata for scenes using the default light response.
+  const materials = Object.fromEntries(Object.entries(scene.materials).map(([name, source]) => {
+    const m = { ...source };
+    for (const key of multipliers) if (m[key] === 1) delete m[key];
+    return [name, m];
+  }));
+  const metadata = new TextEncoder().encode(JSON.stringify({ materials, parts, blocks }));
   const size = 4 + metadata.length + binary.length;
   check(metadata.length <= META_LIMIT && size <= LIMIT, 'scene too large');
   const prefix = new Uint8Array(4);

@@ -189,10 +189,10 @@ export function pipeline(gl) {
     }
   }
   // Compile optional paths only on demand. Simple scenes avoid the extra samplers.
-  function surfaceProgram(maps, environment, shadows, instances, finishes) {
-    const mask = Number(maps) + 2*Number(environment) + 4*Number(shadows) + 8*Number(instances) + 16*Number(finishes);
+  function surfaceProgram(maps, environment, shadows, instances, finishes, custom) {
+    const mask = Number(maps) + 2*Number(environment) + 4*Number(shadows) + 8*Number(instances) + 16*Number(finishes) + 32*Number(custom);
     if (variants.has(mask)) return variants.get(mask);
-    const define = '\n' + (finishes ? '#define FINISHES\n' : '') + (instances ? '#define INSTANCING\n' : '') + (maps ? '#define MATERIAL_MAPS\n' : '') +
+    const define = '\n' + (custom ? '#define RESPONSE\n' : '') + (finishes ? '#define FINISHES\n' : '') + (instances ? '#define INSTANCING\n' : '') + (maps ? '#define MATERIAL_MAPS\n' : '') +
       (environment ? '#define ENVIRONMENT\n' : '') + (shadows ? '#define SHADOWS\n' : '');
     const next = program(gl, vertex.replace('\n', define), surface.replace('\n', define));
     gl.useProgram(next.handle);
