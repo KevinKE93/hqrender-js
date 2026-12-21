@@ -27,12 +27,12 @@ HQRender.js is an embeddable JavaScript renderer for interactive products, games
 
 **0.1.0-alpha.6 — frame time and visual parity.** Specialized static GLB shading, reused visible instance groups and reduced redundant GPU work. Added [material, HDR and shadow comparisons](benchmarks/FRAMES.md) on two public assets, CPU submission timings and a strict pixel regression against alpha.5. Further work targets the full-screen contact pass and multisample resolve cost on high-resolution screens.
 
-**0.1 — integration.** Validate on physical Safari, integrated and mobile GPUs. Extend multi-touch, error recovery and asset lifetime coverage. Keep the manual renderer small. Track time to first useful frame, peak memory and frame intervals separately.
+**1.0.0 — stable WebGL 2 API.** The [public entries and SGL 1 format](docs/COMPATIBILITY.md) now have explicit compatibility guarantees. This release adds [lighting controls](docs/ENVIRONMENT.md), six [material presets](docs/MATERIALS.md), optional [device profiles](docs/VIEWER.md#choose-a-device-budget) and GPU reuse for background and lighting changes. The [performance matrix](benchmarks/FRAMES.md) covers the six-viewer startup test, static products, the glass sphere, GPU timers, repeated meshes and a moving game scene.
 
-**0.2 — asset interoperability.** Evaluate externally supplied file sets and compressed textures. Compare material fidelity, geometry precision and decode times across multiple assets. Measure progressive display with real preview assets and slow networks.
+## Next measurements
 
-**0.3 — performance and control.** Extend batching to more asset layouts when profiling justifies it. Evaluate LOD, frame-time-driven resolution, authored tangents and material hooks. Compare high-gloss materials and transparent layers against reference renders.
+1. Test physical Safari, integrated and mobile GPUs. The current matrix includes Windows WebGL 2, browser-engine checks and an isolated software renderer with simulated touch input. Track thermal throttling and peak memory on physical devices.
+2. Reduce GPU time for moving cameras. Measure the cost of multisample resolves and contact shading per backend. Keep the image comparison strict on the reference device. Evaluate per-object level of detail as an explicit setting.
+3. Evaluate compressed texture inputs, authored tangents and progressive assets on constrained networks. Test extension handling against actual files before committing to a new format.
 
-**1.0 — stable interface.** Publish compatibility guarantees, migration guidance, a reproducible performance matrix and a versioned asset format. Consider a WebGPU backend if measured gains warrant its maintenance cost.
-
-A single-file demo, integration adapters and any future editor depend on the SDK. The SDK must not import them. The alpha API and packed files can change.
+Single-file demos, integration adapters and any future editor depend on the SDK. The SDK must stay independent of them. Any additional backend will need measurements on target devices and compatibility tests for the published API.

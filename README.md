@@ -1,25 +1,14 @@
 # HQRender.js
 
-**Studio lighting for web products in three lines of JavaScript.** HQRender.js is a lightweight WebGL 2 renderer and GLB viewer for ecommerce, games and websites. No light rig or HDR download required.
+**A lightweight WebGL 2 renderer for JavaScript and TypeScript.** Load a GLB, change the finish, light the scene and export a product photo. The interactive viewer handles touch and zoom. The 15.2 kB gzipped core also runs inside your game loop.
 
-[![Same lens and camera. HQRender.js built-in studio on the left, Three.js with two directional lights and a hemisphere light on the right.](https://raw.githubusercontent.com/KevinKE93/hqrender-js/v0.1.0-alpha.6/benchmarks/screenshots/lens-pair.png)](https://github.com/KevinKE93/hqrender-js/blob/v0.1.0-alpha.6/benchmarks/QUALITY.md)
+[Download the interactive studio](https://github.com/KevinKE93/hqrender-js/releases/download/v1.0.0/studio.html) · [Live watch demo](https://watchlab.laoke.ai/) · [Lens lab](https://github.com/KevinKE93/hqrender-js/releases/download/v1.0.0/hqrender.html) · [中文](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/README-zh-CN.md)
 
-## HQRender.js vs Three.js for a GLB product page
+[![HQRender.js renders the same speaker in gold, brushed steel, ceramic, leather, glass and matte plastic](https://raw.githubusercontent.com/KevinKE93/hqrender-js/v1.0.0/benchmarks/screenshots/finishes.png)](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/docs/MATERIALS.md#start-with-a-preset)
 
-The HQRender.js viewer shipped **83% less JavaScript** and took **42% less time to start** in our lens test. During rotation it used **75% less main-thread time** to update the camera and submit a frame. Three.js finished the full draw faster.
+One camera, one HDR panorama, six [material presets](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/docs/MATERIALS.md#start-with-a-preset). The speaker has real internal geometry. Choose glass in the studio and rotate it to see the circuit board.
 
-| Same GLB · 153,356 triangles | HQRender.js | Three.js |
-| --- | ---: | ---: |
-| Interactive viewer JS, minified + gzip | **28.3 kB** | 164.2 kB |
-| Startup including model load, 800 × 600 | **86.1 ms** | 148.1 ms |
-| Main-thread submission per frame, 1600 × 1200 | **12.5 µs** | 50.0 µs |
-| Draw including GPU work, 1600 × 1200 | 0.238 ms | **0.167 ms** |
-
-**20% lower draw time than alpha.5** with [zero pixel changes across 100 frames](https://github.com/KevinKE93/hqrender-js/blob/v0.1.0-alpha.6/benchmarks/FRAMES.md). Medians on Edge 159 and an RX 6900 XT, local HTTP. Six startup runs, overlapping ranges. The 5.08 MB model is separate from the JS. Frame timings exclude presentation.
-
-[Try the lens lab](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.6/hqrender.html) · [Live watch demo](https://watchlab.laoke.ai/) · [Store, game and website examples](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.6/integrations.html) · [中文](https://github.com/KevinKE93/hqrender-js/blob/v0.1.0-alpha.6/README-zh-CN.md)
-
-## Put a product on your page
+## Add a 3D product viewer
 
 ```sh
 npm install hqrender-js
@@ -30,37 +19,60 @@ npm install hqrender-js
 ```
 
 ```js
-import { createViewer } from 'hqrender-js/viewer';
-const view = createViewer(document.querySelector('#product'));
+import { createViewer, viewerProfile } from 'hqrender-js/viewer';
+const view = createViewer(document.querySelector('#product'), viewerProfile('auto'));
 const model = await view.load('/models/product.glb');
 ```
 
-Drag to rotate, pinch to zoom. Call `view.dispose()` when the component unmounts.
+Choose [automatic, compact, balanced or high quality](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/docs/VIEWER.md#choose-a-device-budget). Override any setting. Call `view.dispose()` on unmount. The [plain HTML example](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/docs/VIEWER.md) works without a build step.
 
-## Change the finish. Export the shot.
+## Tune reflections and export a transparent PNG
 
 ```js
-view.setMaterial(model.scene.parts[0].material, {
-  color: [0.64, 0.27, 0.115], metalness: 0.94, roughness: 0.22
-});
-view.setLighting({ rotation: 28, exposure: 1.1 });
+import { materialPreset } from 'hqrender-js';
+
+const id = model.scene.parts[0].material;
+view.setMaterial(id, materialPreset('brushedSteel', { roughness: 0.28, reflection: 0.8 }));
+view.setLighting({ ambient: 0.9, diffuse: 1.1, specular: 0.7, reflection: 1.2 });
 const png = await view.capture({ width: 2400, height: 2400, background: 'transparent' });
 ```
 
-- **Storefronts** can [batch product photos](https://github.com/KevinKE93/hqrender-js/blob/v0.1.0-alpha.6/docs/RECIPES.md) with custom cameras, shadows and HDR lighting.
-- **Games** can drive the **14.3 kB** gzipped [core](https://github.com/KevinKE93/hqrender-js/blob/v0.1.0-alpha.6/docs/API.md) from an existing loop. Shared geometry took [one draw for 2,304 tiles](https://github.com/KevinKE93/hqrender-js/blob/v0.1.0-alpha.6/docs/PERFORMANCE.md).
-- **Websites** can [load a preview first](https://github.com/KevinKE93/hqrender-js/blob/v0.1.0-alpha.6/docs/VIEWER.md), reduce resolution during a drag and restore full detail on release.
+The material reflects at 0.8 × 1.2 = **0.96** of the default strength. [Ambient, diffuse and specular controls](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/docs/ENVIRONMENT.md#control-the-light) let you lift the shadows on fabric or soften highlights on metal. Set `view.setLighting({ background: [1, 1, 1] })` to reuse the existing frame on white.
 
-## Six WebGL viewers, one camera lens
+## HQRender.js vs Three.js
 
-HQRender.js had the **smallest bundle and shortest median startup** in our [comparison with Three.js, Babylon.js, Google model-viewer, Threepipe and Filament Web](https://github.com/KevinKE93/hqrender-js/blob/v0.1.0-alpha.6/benchmarks/README.md). Compare the coating on the glass and the ridges around the focus ring. Each viewer uses its own lighting and framing.
+On our GLB product page, HQRender.js shipped **82% less JavaScript** and used **69% less main-thread time** to submit a camera orbit. Three.js completed the full orbit frames faster.
 
-[![GLB lens rendered by HQRender.js, Three.js, Babylon.js, Google model-viewer, Threepipe and Google Filament Web](https://raw.githubusercontent.com/KevinKE93/hqrender-js/v0.1.0-alpha.6/benchmarks/screenshots/viewers.png)](https://github.com/KevinKE93/hqrender-js/blob/v0.1.0-alpha.6/benchmarks/README.md)
+| Measured workload | HQRender.js 1.0 | Three.js 0.188 |
+| --- | ---: | ---: |
+| [Interactive viewer JS, minified + gzip](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/benchmarks/README.md) | **29.1 kB** | 164.2 kB |
+| [Startup with 5.08 MB GLB, 18 runs](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/benchmarks/results.json) | **72.1 ms** | 94.3 ms |
+| [Main-thread submission per orbit frame](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/benchmarks/FRAMES.md) | **16.7 µs** | 54.2 µs |
+| [GPU time to change a backdrop](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/benchmarks/FRAMES.md#gpu-time) | **0.021 ms** | 0.104 ms |
+| [Lens orbit including GPU work and synchronization](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/benchmarks/FRAMES.md) | 0.229 ms | **0.171 ms** |
+| [33 moving cars, individual meshes as input](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/benchmarks/GAME.md) | **0.797 ms** | 1.428 ms |
+| [33 moving cars, Three.js InstancedMesh](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/benchmarks/GAME.md) | 0.797 ms | **0.572 ms** |
 
-- **Glass and metal** · Compare [Three.js lights and RoomEnvironment](https://github.com/KevinKE93/hqrender-js/blob/v0.1.0-alpha.6/benchmarks/QUALITY.md) with the built-in studio at the same camera angle. SGL reduced the [lens geometry by 19×](https://github.com/KevinKE93/hqrender-js/blob/v0.1.0-alpha.6/benchmarks/QUALITY.md#how-much-changes-after-geometry-compression).
-- **Textures, HDR and shadows** · Inspect [Water Bottle](https://github.com/KevinKE93/hqrender-js/blob/v0.1.0-alpha.6/benchmarks/FRAMES.md#water-bottle) and [Metal-Rough Spheres](https://github.com/KevinKE93/hqrender-js/blob/v0.1.0-alpha.6/benchmarks/FRAMES.md#metal-rough-spheres) from the [Khronos samples](https://github.com/KevinKE93/hqrender-js/blob/v0.1.0-alpha.6/benchmarks/ASSETS.md) with four lighting and material settings. Each image has matching frame timings.
-- **Repeated geometry** · [Automatic batching](https://github.com/KevinKE93/hqrender-js/blob/v0.1.0-alpha.6/benchmarks/FRAMES.md#repeated-geometry) delivered **7.8× the throughput** of 2,304 individual Three.js meshes. Explicit Three.js `InstancedMesh` was faster still.
+Medians on Edge 159 and an RX 6900 XT. Startup used local HTTP at 800 × 600. The ranges overlap. The lens uses 1600 × 1200, Three.js direct lights and a hemisphere light. HQRender.js reuses the foreground on a backdrop edit. Both Three.js examples redraw it. Games use 1280 × 720. Frame times exclude display presentation.
 
-**WebGL 2 · TypeScript declarations · zero runtime dependencies · MIT.** The alpha reads self-contained static GLB/glTF, OBJ, SGL and typed meshes. It approximates glass and does not play skeletal animation. [Inputs](https://github.com/KevinKE93/hqrender-js/blob/v0.1.0-alpha.6/docs/IO.md) · [Outputs](https://github.com/KevinKE93/hqrender-js/blob/v0.1.0-alpha.6/docs/OUTPUT.md) · [React and HTML](https://github.com/KevinKE93/hqrender-js/blob/v0.1.0-alpha.6/docs/VIEWER.md) · [Contribute](https://github.com/KevinKE93/hqrender-js/blob/v0.1.0-alpha.6/docs/RECIPES.md#develop) · [Roadmap](https://github.com/KevinKE93/hqrender-js/blob/v0.1.0-alpha.6/ROADMAP.md)
+[![Matched WebGL examples in HQRender.js and Three.js. A glass orrery under two HDR panoramas and an animated city race with 33 cars.](https://raw.githubusercontent.com/KevinKE93/hqrender-js/v1.0.0/benchmarks/screenshots/scenes.png)](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/benchmarks/FRAMES.md)
+
+- **Product configurators** · [Compare a glass sphere](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/benchmarks/SPHERES.md) under two HDR panoramas and change its shell from 224 to 588,288 triangles. Both examples approximate glass with alpha blending.
+- **Games** · [Night Shift](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/benchmarks/GAME.md) moves 330 parts per frame. Automatic instancing cut the first frame from 1,489 individual draws to **95**. [Use your own game loop](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/docs/RECIPES.md).
+- **Websites** · [Load a preview first](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/docs/VIEWER.md) and keep the full model for close-ups. [SGL compressed the lens geometry 19×](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/benchmarks/QUALITY.md#how-much-changes-after-geometry-compression). Textures are separate.
+
+## One GLB in six WebGL viewers
+
+HQRender.js had the **smallest viewer bundle and lowest median startup** in our [comparison with Three.js, Babylon.js, Google model-viewer, Threepipe and Filament Web](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/benchmarks/README.md). Check the glass coating and focus ring. Each viewer keeps its own lighting and framing.
+
+[![The same lens in HQRender.js, Three.js, Babylon.js, Google model-viewer, Threepipe and Filament Web](https://raw.githubusercontent.com/KevinKE93/hqrender-js/v1.0.0/benchmarks/screenshots/viewers.png)](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/benchmarks/README.md)
+
+[Matched camera and RoomEnvironment](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/benchmarks/QUALITY.md) · [Water Bottle textures](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/benchmarks/FRAMES.md#water-bottle) · [Metal-Rough Spheres and shadows](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/benchmarks/FRAMES.md#metal-rough-spheres) · [112 frames with zero pixel changes vs alpha.6](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/benchmarks/fidelity.json)
+
+## Integration and compatibility
+
+MIT · Zero runtime dependencies · [1.x API and migration](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/docs/COMPATIBILITY.md) · [Storefront, game and scroll demos](https://github.com/KevinKE93/hqrender-js/releases/download/v1.0.0/integrations.html)
+
+Supports self-contained static GLB/glTF, OBJ, SGL and typed meshes. Glass is approximate. Skeletal animation is outside the 1.0 scope. [Inputs](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/docs/IO.md) · [Outputs](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/docs/OUTPUT.md) · [React](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/docs/VIEWER.md) · [Device tests](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/docs/PERFORMANCE.md) · [Contribute](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/docs/RECIPES.md#develop) · [Roadmap](https://github.com/KevinKE93/hqrender-js/blob/v1.0.0/ROADMAP.md)
 
 By [KevinKE93](https://github.com/KevinKE93) and OpenAI Codex (AI collaborator).

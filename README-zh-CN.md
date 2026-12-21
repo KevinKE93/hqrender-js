@@ -1,25 +1,14 @@
 # HQRender.js
 
-**三行 JavaScript，让商品模型拥有棚拍质感。** 用这个轻量级 WebGL 2 渲染器加载 GLB，就能看到镜片镀膜、金属高光和对焦环上的滚花，无需手动布光或下载 HDR 环境贴图。
+**轻量级 WebGL 2 渲染器，支持 JavaScript 和 TypeScript。** 导入 GLB，切换材质、布光，直接导出商品图。查看器自带触控和缩放，也可以单独引入 gzip 后 15.2 kB 的渲染核心，接入自己的游戏循环。
 
-[![同一镜头与机位，左侧为 HQRender.js 内置棚灯，右侧为 Three.js 双平行光加半球光](benchmarks/screenshots/lens-pair.png)](benchmarks/QUALITY.md)
+[下载交互工作台](https://github.com/KevinKE93/hqrender-js/releases/download/v1.0.0/studio.html) · [在线手表案例](https://watchlab.laoke.ai/) · [镜头实验室](https://github.com/KevinKE93/hqrender-js/releases/download/v1.0.0/hqrender.html) · [English](README.md)
 
-## HQRender.js 和 Three.js 加载同一个 GLB 商品模型
+[![同一台音箱的金色、拉丝钢、陶瓷、皮革、玻璃和哑光塑料外壳](benchmarks/screenshots/finishes.png)](docs/MATERIALS.md#start-with-a-preset)
 
-在这组镜头测试中，HQRender.js 查看器的 **JS 体积小 83%，启动耗时低 42%**。旋转时，更新相机和提交绘制命令的**主线程耗时低 75%**。计入 GPU 工作后，Three.js 的单帧绘制更快。
+同一机位和 HDR 光照，只切换[六种材质预设](docs/MATERIALS.md#start-with-a-preset)。在工作台里选玻璃，再转动音箱，可以看到电路板和线圈。
 
-| 同一份模型，153,356 个三角面 | HQRender.js | Three.js |
-| --- | ---: | ---: |
-| 交互查看器 JS，经压缩和 gzip | **28.3 kB** | 164.2 kB |
-| 800 × 600 启动，含模型加载 | **86.1 ms** | 148.1 ms |
-| 1600 × 1200 每帧主线程提交 | **12.5 µs** | 50.0 µs |
-| 1600 × 1200 每帧绘制，含 GPU | 0.238 ms | **0.167 ms** |
-
-**比 alpha.5 降低 20% 绘制耗时**，[100 帧共 1.2 亿个像素逐通道一致](benchmarks/FRAMES.md)。数据为 Edge 159、RX 6900 XT、本地 HTTP 下的中位数。启动测了六轮，耗时区间有重叠。JS 体积不含 5.08 MB 模型，绘制耗时不含浏览器上屏。
-
-[下载镜头实验室](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.6/hqrender.html) · [在线手表案例](https://watchlab.laoke.ai/) · [电商、游戏、网站演示](https://github.com/KevinKE93/hqrender-js/releases/download/v0.1.0-alpha.6/integrations.html) · [English](README.md)
-
-## 三行接入
+## 三行代码接入 3D 商品查看器
 
 ```sh
 npm install hqrender-js
@@ -30,37 +19,60 @@ npm install hqrender-js
 ```
 
 ```js
-import { createViewer } from 'hqrender-js/viewer';
-const view = createViewer(document.querySelector('#product'));
+import { createViewer, viewerProfile } from 'hqrender-js/viewer';
+const view = createViewer(document.querySelector('#product'), viewerProfile('auto'));
 const model = await view.load('/models/product.glb');
 ```
 
-支持自动取景、拖动旋转、双指缩放和按需重绘。组件卸载时调用 `view.dispose()`。
+[设备档位](docs/VIEWER.md#choose-a-device-budget)可选自动、紧凑、均衡或高画质，支持逐项覆盖。组件卸载时调用 `view.dispose()`。也可以[直接在 HTML 中引入](docs/VIEWER.md)。
 
-## 换材质，出透明底商品图
+## 独立调节反射和高光，导出透明 PNG
 
 ```js
-view.setMaterial(model.scene.parts[0].material, {
-  color: [0.64, 0.27, 0.115], metalness: 0.94, roughness: 0.22
-});
-view.setLighting({ rotation: 28, exposure: 1.1 });
+import { materialPreset } from 'hqrender-js';
+
+const id = model.scene.parts[0].material;
+view.setMaterial(id, materialPreset('brushedSteel', { roughness: 0.28, reflection: 0.8 }));
+view.setLighting({ ambient: 0.9, diffuse: 1.1, specular: 0.7, reflection: 1.2 });
 const png = await view.capture({ width: 2400, height: 2400, background: 'transparent' });
 ```
 
-- **电商**可调整相机、材质、阴影和 HDR 光照，[批量导出多角度商品图](docs/RECIPES.md)。
-- **游戏**可将 gzip 后 **14.3 kB** 的[渲染核心](docs/API.md)接入已有帧循环。[实测 2,304 个共享几何的方块只需一次绘制提交](docs/PERFORMANCE.md)。
-- **网站**可[先加载预览](docs/VIEWER.md)，拖动时降低分辨率，松手后恢复高清。镜头几何数据经 SGL [压缩约 19 倍](benchmarks/QUALITY.md#how-much-changes-after-geometry-compression)。
+上面的材质反射强度为默认值的 0.8 × 1.2 = **0.96 倍**。[环境光、漫反射和直接高光](docs/ENVIRONMENT.md#control-the-light)可分别调节。只换白底时调用 `view.setLighting({ background: [1, 1, 1] })`，渲染器会复用上一帧的前景。
+
+## HQRender.js 与 Three.js 实测
+
+同一份 GLB 商品模型，查看器 **JS 体积小 82%，旋转时每帧主线程提交耗时低 69%**。计入 GPU 工作和回读后，Three.js 的镜头旋转更快。
+
+| 实测项目 | HQRender.js 1.0 | Three.js 0.188 |
+| --- | ---: | ---: |
+| [交互查看器 JS，经压缩和 gzip](benchmarks/README.md) | **29.1 kB** | 164.2 kB |
+| [启动，含 5.08 MB GLB，18 次](benchmarks/results.json) | **72.1 ms** | 94.3 ms |
+| [镜头旋转，每帧主线程提交](benchmarks/FRAMES.md) | **16.7 µs** | 54.2 µs |
+| [换背景，GPU 计时](benchmarks/FRAMES.md#gpu-time) | **0.021 ms** | 0.104 ms |
+| [镜头旋转，每帧含 GPU 工作与回读](benchmarks/FRAMES.md) | 0.229 ms | **0.171 ms** |
+| [33 辆赛车，双方输入独立网格](benchmarks/GAME.md) | **0.797 ms** | 1.428 ms |
+| [33 辆赛车，Three.js 手动实例化](benchmarks/GAME.md) | 0.797 ms | **0.572 ms** |
+
+数据为 Edge 159、RX 6900 XT 的中位数。启动使用本地 HTTP 和 800 × 600 画布，耗时区间有重叠。镜头使用 1600 × 1200，Three.js 使用双平行光和半球光。换背景时 HQRender.js 复用前景，Three.js 示例重绘场景。游戏为 1280 × 720。帧时间不含浏览器上屏。
+
+[![HQRender.js 与 Three.js 同机位对照，两种 HDR 光照下的玻璃天球仪，以及 33 辆赛车的城市赛道](benchmarks/screenshots/scenes.png)](benchmarks/FRAMES.md)
+
+- **电商选配** · [玻璃球测试](benchmarks/SPHERES.md)对比陶瓷、黄金和透明外壳，两种 HDR 以及从 224 到 588,288 个三角面的球壳。两个示例都使用透明混合近似玻璃。
+- **游戏** · [夜间赛道](benchmarks/GAME.md)每帧更新 330 个部件，自动实例化把首帧几何绘制从 1,489 次减到 **95 次**。[接入现有游戏循环](docs/RECIPES.md)。
+- **网站** · [先加载预览](docs/VIEWER.md)，再用完整模型查看细节。镜头几何通过 [SGL 压缩约 19 倍](benchmarks/QUALITY.md#how-much-changes-after-geometry-compression)，纹理另计。
 
 ## 六款 WebGL 查看器渲染同一个镜头
 
-与 [Three.js、Babylon.js、Google model-viewer、Threepipe 和 Filament Web 同场测试](benchmarks/README.md)时，HQRender.js 的**查看器压缩后体积最小，启动耗时中位数最低**。各方案保留各自的光照和取景，放大可查看镀膜反光和对焦环纹理。
+与 [Three.js、Babylon.js、Google model-viewer、Threepipe 和 Filament Web 同场测试](benchmarks/README.md)时，HQRender.js **查看器压缩后体积最小，启动耗时中位数最低**。各方案保留各自的布光和取景，可以对照镀膜反射和对焦环滚花。
 
-[![HQRender.js、Three.js、Babylon.js、Google model-viewer、Threepipe 与 Google Filament Web 的 GLB 镜头对照](benchmarks/screenshots/viewers.png)](benchmarks/README.md)
+[![HQRender.js、Three.js、Babylon.js、Google model-viewer、Threepipe 与 Filament Web 镜头实测](benchmarks/screenshots/viewers.png)](benchmarks/README.md)
 
-- **玻璃与金属** · 固定机位，比较[内置棚灯、Three.js 直接光和 RoomEnvironment 的反射与滚花细节](benchmarks/QUALITY.md)。
-- **材质、HDR 和阴影** · 用 [Khronos 公开模型](benchmarks/ASSETS.md)里的[水瓶](benchmarks/FRAMES.md#water-bottle)和[金属粗糙度球阵](benchmarks/FRAMES.md#metal-rough-spheres)分别测试素模、原始材质、HDR 光照和投影，逐档对照截图和帧时间。
-- **重复物体** · 绘制 2,304 个方块时，[自动合批](benchmarks/FRAMES.md#repeated-geometry)的吞吐量是 Three.js 逐个绘制的 **7.8 倍**。手动使用 Three.js `InstancedMesh` 还能更快。
+[同机位与 RoomEnvironment 对比](benchmarks/QUALITY.md) · [水瓶纹理](benchmarks/FRAMES.md#water-bottle) · [金属粗糙度球阵与阴影](benchmarks/FRAMES.md#metal-rough-spheres) · [与 alpha.6 逐像素对比 112 帧](benchmarks/fidelity.json)
 
-**WebGL 2 · TypeScript 声明 · 零运行时依赖 · MIT**。当前为 Alpha 版，支持自包含静态 GLB/glTF、OBJ、SGL 和顶点数组。玻璃为近似效果，暂不支持骨骼动画。[输入](docs/IO.md) · [输出](docs/OUTPUT.md) · [React 与 HTML](docs/VIEWER.md) · [路线图](ROADMAP.md)
+## 接入与兼容
+
+MIT · 零运行时依赖 · [1.x API 与迁移](docs/COMPATIBILITY.md) · [电商、游戏和滚动展示案例](https://github.com/KevinKE93/hqrender-js/releases/download/v1.0.0/integrations.html)
+
+支持自包含静态 GLB/glTF、OBJ、SGL 和顶点数组。玻璃采用近似效果，1.0 暂不支持骨骼动画。[输入](docs/IO.md) · [输出](docs/OUTPUT.md) · [React](docs/VIEWER.md) · [设备测试](docs/PERFORMANCE.md) · [路线图](ROADMAP.md)
 
 作者为 [KevinKE93](https://github.com/KevinKE93) 和 OpenAI Codex（AI 协作者）。

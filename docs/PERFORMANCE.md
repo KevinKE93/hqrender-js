@@ -8,20 +8,20 @@ Run `npm ci`, `npm run measure`, `npm run build:demo`, `npm run test:browser` an
 
 The reference run used Node.js 26 on Windows. The measurement script minifies each entry point separately with esbuild and uses gzip level 9. Development tools, examples and artwork are excluded from entry point sizes. Each entry includes its imports. Several share code, so adding these numbers would overcount.
 
-| Entry point in 0.1.0-alpha.6 | Minified bytes | Gzip bytes |
+| Entry point in 1.0.0 | Minified bytes | Gzip bytes |
 | --- | ---: | ---: |
-| Renderer | 36,397 | 14,252 |
-| Geometry codec | 6,277 | 2,751 |
+| Renderer | 39,045 | 15,193 |
+| Geometry codec | 6,519 | 2,851 |
 | GLB reader | 12,253 | 5,303 |
 | Radiance HDR decoder | 1,827 | 1,083 |
 | glTF JSON and OBJ | 19,378 | 8,213 |
-| Model loader | 32,109 | 12,835 |
+| Model loader | 32,488 | 12,960 |
 | Image capture | 1,916 | 946 |
-| GLB writer | 7,721 | 3,423 |
-| Viewer including the core, loader, controls and capture | 73,179 | 28,255 |
-| Optional module worker | 28,462 | 11,391 |
+| GLB writer | 8,101 | 3,559 |
+| Viewer including the core, loader, controls and capture | 76,406 | 29,365 |
+| Optional module worker | 28,841 | 11,515 |
 
-For direct browser use, `npm run build:sdk` includes the license and targets ES2022. Its complete browser module is 82,594 bytes (32,165 gzip). Its separately served worker is 29,561 bytes (12,110 gzip). A web server must enable compression to deliver compressed bytes.
+For direct browser use, `npm run build:sdk` includes the license and targets ES2022. Its complete browser module is 86,718 bytes (33,608 gzip). Its separately served worker is 29,932 bytes (12,230 gzip). A web server must enable compression to deliver compressed bytes.
 
 | Measurement | Reference result |
 | --- | ---: |
@@ -38,7 +38,7 @@ The measurement command times a single encode, the first decode and the median o
 
 ## Rendering cost by scene
 
-The [alpha.6 measurements](../benchmarks/FRAMES.md) cover material maps, HDR, cached shadows, camera orbits and repeated geometry. The [pixel comparison](../benchmarks/fidelity.json) checks alpha.5 against alpha.6 on the same device. All 120,000,000 pixels across 100 frames matched, including alpha. This release adds 499 gzip bytes to the core.
+The [1.0 measurements](../benchmarks/FRAMES.md) include dedicated GPU queries, texture maps, HDR, shadows, camera orbits and repeated geometry. Compare the [glass sphere](../benchmarks/SPHERES.md) and [racing scene](../benchmarks/GAME.md) across two engines. The [strict pixel comparison](../benchmarks/fidelity.json) checks 1.0 against alpha.6 on the same device. All 134,400,000 pixels across 112 frames matched, including alpha. The additional rendering options and cache logic add 941 gzip bytes to the core versus alpha.6.
 
 ### Historical baseline for instancing in alpha.4
 
@@ -62,6 +62,8 @@ These are browser scheduling intervals. They include display pacing and cannot b
 
 ## Compatibility checks
 
-The 0.1.0-alpha.6 suite ran on Windows with Edge 159, Playwright Firefox 162 and Playwright WebKit 27.2. Each ran the same scene, 4K export, local imports, invalid input recovery, model replacement, context restoration, material map, HDR, shadow caching, interaction quality, instance equivalence, worker transfer, image encoding and rendering checks. Khronos glTF Validator checked generated files including the lens and a textured triangle. The distribution test uses Chromium to exercise the installed package, a consumer bundle, the native module and the HTML starter on loopback.
+The 1.0.0 suite ran on Windows with Edge 159, Playwright Firefox 162 and Playwright WebKit 27.2. Each ran the same scene, 4K export, local imports, invalid input recovery, model replacement, context restoration, material map, HDR, shadow caching, interaction quality, instance equivalence, worker transfer, image encoding and rendering checks. Khronos glTF Validator checked generated files including the lens and a textured triangle. The distribution test uses Chromium to exercise the installed package, a consumer bundle, the native module and the HTML starter on loopback.
+
+The separate `npm run test:portable` check uses ANGLE SwiftShader software rendering in headless Edge 159. A simulated 390 × 700 touch viewport at DPR 3 rendered the 85,546-triangle speaker. The [compact preset](VIEWER.md#choose-a-device-budget) drew 708 × 1270 while idle, 500 × 898 while dragging, then returned to the idle dimensions. Balanced requested 2× MSAA. That software backend offered only 4× and fell back to no multisampling within the 2× limit. The high preset drew 1170 × 2100 with 4× MSAA.
 
 The narrow layout check uses a resized browser window. Playwright WebKit is a separate test runtime. Native Safari, real touch hardware, mobile browsers and integrated GPUs still require device testing.

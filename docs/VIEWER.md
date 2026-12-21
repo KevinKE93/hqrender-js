@@ -45,7 +45,7 @@ Save [hqrender.js](https://github.com/KevinKE93/hqrender-js/releases/download/v1
 </script>
 ```
 
-The native module exports every public function. With an [installed package](../README.md#use-the-sdk), use the subpath imports below. Give the canvas an explicit CSS width and height independent of its drawing buffer.
+The native module exports every public function. With an [installed package](../README.md#add-a-3d-product-viewer), use the subpath imports below. Give the canvas an explicit CSS width and height independent of its drawing buffer.
 
 ## Load quickly and adjust the look
 

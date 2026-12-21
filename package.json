@@ -1,6 +1,6 @@
 {
   "name": "hqrender-js",
-  "version": "0.1.0-alpha.6",
+  "version": "1.0.0",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
     "access": "public"
@@ -60,8 +60,13 @@
     "test:package": "npm run build:sdk && node test/package.mjs",
     "test": "node --test test/*.test.mjs",
     "test:browser": "node test/browser.cjs",
-    "check:types": "tsc --strict --noEmit --lib ES2022,DOM --module NodeNext --target ES2022 test/api.ts",
+    "check:types": "tsc --strict --noEmit --lib ES2022,DOM --module NodeNext --target ES2022 test/api.ts test/profile.ts",
+    "test:portable": "node test/portable.mjs",
+    "test:studio": "node test/studio.cjs",
     "compare": "node benchmarks/compare.mjs",
+    "compare:startup": "node benchmarks/startup.mjs",
+    "compare:gpu": "node benchmarks/gpu.mjs",
+    "compare:scenes": "node benchmarks/finishes.mjs && node benchmarks/scenes.mjs",
     "compare:frames": "node benchmarks/assets.mjs --offline && node benchmarks/fidelity.mjs --assets && node benchmarks/run.mjs",
     "benchmark": "node scripts/benchmark.mjs",
     "measure": "node scripts/measure.mjs",
