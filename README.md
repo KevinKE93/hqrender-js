@@ -90,4 +90,4 @@ MIT · Zero runtime dependencies · [1.x API and migration](https://github.com/K
 
 Supports self-contained static GLB/glTF, OBJ, SGL and typed meshes. Glass is approximate. Skeletal animation is outside the 1.0 scope. [Inputs](https://github.com/KevinKE93/hqrender-js/blob/v1.0.1/docs/IO.md) · [Outputs](https://github.com/KevinKE93/hqrender-js/blob/v1.0.1/docs/OUTPUT.md) · [React](https://github.com/KevinKE93/hqrender-js/blob/v1.0.1/docs/VIEWER.md) · [Device tests](https://github.com/KevinKE93/hqrender-js/blob/v1.0.1/docs/PERFORMANCE.md) · [Contribute](https://github.com/KevinKE93/hqrender-js/blob/v1.0.1/docs/RECIPES.md#develop) · [Roadmap](https://github.com/KevinKE93/hqrender-js/blob/v1.0.1/ROADMAP.md)
 
-By [KevinKE93](https://github.com/KevinKE93) and OpenAI Codex (AI collaborator).
+By [KevinKE93](https://github.com/KevinKE93), [7heaven](https://github.com/7heaven), and OpenAI Codex (AI collaborator).

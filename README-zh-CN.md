@@ -89,4 +89,4 @@ MIT · 零运行时依赖 · [1.x API 与迁移](docs/COMPATIBILITY.md) · [电�
 
 支持自包含静态 GLB/glTF、OBJ、SGL 和顶点数组。玻璃采用近似效果，1.0 暂不支持骨骼动画。[输入](docs/IO.md) · [输出](docs/OUTPUT.md) · [React](docs/VIEWER.md) · [设备测试](docs/PERFORMANCE.md) · [路线图](ROADMAP.md)
 
-作者为 [KevinKE93](https://github.com/KevinKE93) 和 OpenAI Codex（AI 协作者）。
+作者为 [KevinKE93](https://github.com/KevinKE93)、[7heaven](https://github.com/7heaven) 和 OpenAI Codex（AI 协作者）。
