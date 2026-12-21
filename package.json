@@ -1,0 +1,45 @@
+{
+  "name": "@kevinke93/loupe-renderer",
+  "version": "0.1.0-alpha.1",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "description": "A canvas-first WebGL 2 product renderer",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    },
+    "./codec": {
+      "types": "./src/codec.d.ts",
+      "import": "./src/codec.js"
+    }
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "build:demo": "node scripts/demo.mjs",
+    "test": "node --test test/renderer.test.mjs test/codec.test.mjs test/scenes.test.mjs",
+    "test:browser": "node test/browser.cjs",
+    "check:types": "tsc --strict --noEmit --lib ES2022,DOM --module NodeNext --target ES2022 test/api.ts",
+    "measure": "node scripts/measure.mjs"
+  },
+  "license": "MIT",
+  "author": "KevinKE93",
+  "contributors": [
+    "OpenAI Codex (AI collaborator)"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KevinKE93/loupe-renderer.git"
+  },
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "devDependencies": {
+    "playwright": "1.66.1",
+    "typescript": "5.9.3",
+    "esbuild": "0.25.12"
+  }
+}

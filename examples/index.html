@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Loupe · Render lab</title>
+<link rel="stylesheet" href="./lab.css">
+<header>
+  <svg class="logo" width="33" height="33" viewBox="-19 -19 38 38" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+    <circle r="16"/><ellipse rx="12.5" ry="8.2" transform="rotate(-42)"/><circle r="4.5"/>
+  </svg>
+  <b>Loupe</b><span class="sub" data-zh="渲染实验室">Render lab</span>
+  <nav aria-label="Scene">
+    <button aria-pressed="true" data-zh="镜头">Lens</button>
+    <button aria-pressed="false" data-zh="骰子">D20</button>
+    <button aria-pressed="false" data-zh="丝带">Ribbon</button>
+  </nav>
+  <span class="grow"></span><span class="api">WEBGL 2</span>
+  <button id="save"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>4K PNG</button>
+</header>
+<main>
+ <section class="stage">
+  <canvas tabindex="0" aria-label="Lens. Drag to orbit, scroll to zoom or use arrow keys."></canvas>
+  <div class="model"><small>01 / OPTICS</small><h1>35 mm <em>ƒ/1.8</em></h1></div>
+  <div class="tools">
+    <button id="rotate" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 8 3 8 3 4M3 8a10 10 0 1 1-.5 7"/></svg><span data-zh="旋转">Spin</span></button>
+    <button id="reset" data-zh="重置">Reset</button>
+  </div>
+  <p id="error" role="alert" hidden></p>
+  <div class="timeline">
+   <button id="toggle" aria-label="Play animation"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1 15 8 3 15Z"/></svg></button>
+   <label for="spread" data-zh="拆解">Explode</label>
+   <input type="range" id="spread" min="0" max="100" step="0.1" value="0">
+   <output for="spread"></output>
+  </div>
+ </section>
+ <aside>
+  <small data-zh="表面处理">Finish</small>
+  <div id="swatches" role="group" aria-label="Surface material">
+   <button aria-label="Graphite" data-cn="石墨灰" aria-pressed="true" style="--swatch:#59616e"></button>
+   <button aria-label="Titanium" data-cn="钛银" aria-pressed="false" style="--swatch:#bcc8d3"></button>
+   <button aria-label="Copper" data-cn="暖铜" aria-pressed="false" style="--swatch:#c7855d"></button>
+   <button aria-label="Midnight" data-cn="午夜蓝" aria-pressed="false" style="--swatch:#32549a"></button>
+   <span id="finish"></span>
+  </div>
+  <div class="control"><label for="rough" data-zh="粗糙度">Roughness</label><output for="rough"></output></div>
+  <input id="rough" type="range" min="2" max="100" step="0.1" value="31">
+  <hr>
+  <small data-zh="摄影棚">Studio light</small>
+  <div class="control"><label for="turn" data-zh="光源角度">Angle</label><output for="turn"></output></div>
+  <input id="turn" type="range" min="-180" max="180" value="0">
+  <div class="control"><label for="power" data-zh="曝光">Exposure</label><output for="power"></output></div>
+  <input id="power" type="range" min="10" max="200" value="100">
+  <hr>
+  <small data-zh="渲染">Rendering</small>
+  <div class="control"><label for="quality" data-zh="画质">Quality</label>
+    <select id="quality"><option value="fast" data-zh="流畅">Fast</option><option value="fine" data-zh="精细" selected>Fine</option><option value="ultra" data-zh="超采样">Supersample</option></select>
+  </div>
+  <label class="control"><span data-zh="透明背景">Transparent</span><input type="checkbox" id="clear"></label>
+ </aside>
+</main>
+<footer><span id="stats"></span><span class="grow"></span><span data-zh="拖动旋转 · 滚轮缩放">Drag to orbit · Scroll to zoom</span></footer>
+<details>
+  <summary data-zh="查看当前 SDK 参数">View live SDK parameters</summary>
+  <pre><code id="params"></code></pre>
+</details>
+<script type="module" src="./lab.js"></script>
+</html>

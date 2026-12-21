@@ -1,0 +1,87 @@
+/** Right-handed coordinates, +Y up, +Z toward a camera at zero yaw and pitch. */
+export type Vec3 = [number, number, number];
+export type Finish = 'plain'|'stripe'|'leather'|'frost'|'glass'|'enamel'|'ink'|'polished'|'gem'|'brushed'|'satin'|'engraved';
+export interface Material {
+  /** Linear RGB, 0..1. */
+  color: Vec3;
+  metalness?: number;
+  roughness?: number;
+  finish?: Finish;
+  /** Opaque base colour texture, decoded as sRGB. v=0 is the source image's first row. */
+  albedo?: TexImageSource | null;
+  doubleSided?: boolean;
+}
+export interface Transform {
+  /** Translation in world units, rotation in degrees around local X, then Y, then Z. */
+  position?: Vec3;
+  rotation?: Vec3;
+  visible?: boolean;
+  scale?: number;
+}
+export interface Part extends Transform {
+  id: string;
+  positions: Float32Array;
+  normals: Float32Array;
+  texcoords?: Float32Array;
+  /** Triangle list, counterclockwise when seen from outside. */
+  indices: Uint32Array | Uint16Array;
+  material: string;
+}
+export interface Scene {
+  materials: Record<string, Material>;
+  parts: Part[];
+}
+export interface Camera {
+  target: Vec3;
+  yaw: number;
+  pitch: number;
+  roll: number;
+  /** Vertical field of view in degrees. */
+  fov: number;
+  distance: number;
+}
+export interface Lighting {
+  /** Relative brightness. Default 1. */
+  exposure: number;
+  /** Rotate the environment, in degrees. */
+  rotation: number;
+  /** Relative intensities of the main, fill, rim, and reflected lighting. */
+  key: number;
+  fill: number;
+  rim: number;
+  reflection: number;
+  /** Linear RGB tint. */
+  tint: Vec3;
+  /** Background is an sRGB triple, a transparent canvas, or a studio gradient. */
+  background: Vec3 | 'transparent' | 'studio';
+}
+export interface Quality {
+  maxPixels: number;
+  samples: 0 | 2 | 4;
+  occlusion: boolean;
+}
+export interface Options extends Partial<Quality> {
+  pixelRatio?: number;
+  camera?: Partial<Camera>;
+  lighting?: Partial<Lighting>;
+  onRestore?: () => void;
+}
+export interface Stats {
+  width: number;
+  height: number;
+  samples: number;
+  triangles: number;
+  draws: number;
+}
+export interface Studio {
+  setScene(scene: Scene): void;
+  setMaterial(name: string, patch: Partial<Material>): void;
+  setTransform(id: string, patch: Transform): void;
+  setCamera(patch: Partial<Camera>): void;
+  setQuality(patch: Partial<Quality>): void;
+  setLighting(patch: Partial<Lighting>): void;
+  resize(width: number, height: number, pixelRatio?: number): void;
+  render(): Stats;
+  dispose(): void;
+}
+export function createStudio(canvas: HTMLCanvasElement, options?: Options): Studio;

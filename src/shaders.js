@@ -1,0 +1,168 @@
+export const vertex = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 position;
+layout(location=1) in vec3 normal;
+layout(location=2) in vec2 texcoord;
+uniform mat3 orientation, view, lights;
+uniform vec3 offset, eye;
+uniform vec4 projection;
+uniform float scale;
+out vec3 N, V, localPos;
+out vec2 st;
+void main() {
+    vec3 p = orientation * (position * scale) + offset - eye;
+    vec3 c = view * p;
+    gl_Position = vec4(c.xy * projection.xy, c.z * projection.z + projection.w, c.z);
+    V = lights * -p;
+    N = lights * (orientation * normal);
+    localPos = vec3(-position.z, position.xy);
+    st = texcoord;
+}`;
+
+export const surface = `#version 300 es
+precision highp float;
+precision highp int;
+in vec3 N;
+in vec3 V;
+in vec3 localPos;
+in vec2 st;
+uniform vec4 material, intensity;
+uniform vec3 tint;
+uniform float exposure, roughness;
+uniform int kind;
+uniform sampler2D albedo;
+uniform bool mapped;
+out vec4 pixel;
+
+float strip(float x,float a,float b,float blur){
+    return smoothstep(a-blur,a+blur,x)*(1.0-smoothstep(b-blur,b+blur,x));
+}
+float grain(vec2 p){
+    uvec2 ij = uvec2(ivec2(floor(p)));
+    uint h = ij.x * 36969u + ij.y * 18000u;
+    h = (h ^ (h >> 16u)) * 2246822519u;
+    return float(h & 1023u)/1023. - .5;
+}
+// Softboxes reflected in the case, polished screws and beveled hand edges.
+vec3 studio(vec3 r,float rough){
+    float a=r.y*.896+r.z*.444,b=r.z*.895-r.y*.446;
+    float w=rough*.39+.008;
+    vec3 light=vec3(.074,.086,.12)+vec3(.10,.12,.17)*(.5+.5*r.z);
+    light+=vec3(1.86,1.97,2.19)*strip(a,.37,.71,w)*(.74+.26*r.z);
+    light+=vec3(3.32,3.03,2.74)*strip(-a,.715,.81,w);
+    light+=vec3(.98,.93,.89)*strip(-b,.28,.53,w);
+    light+=vec3(2.8,3.05,3.5)*pow(abs(b),12.);
+    light+=vec3(3.2,2.83,2.40)*strip(a,-.48,-.44,w*.5)*smoothstep(-.31,.37,b);
+    light+=vec3(.60,.65,.78)*strip(b,.08,.6,w*1.5)*smoothstep(.09,.84,-r.x);
+    light+=vec3(.54,.47,.44)*pow(max(r.x,0.),6.);
+    return mix(light,vec3(.67,.70,.73),min(1.,rough*rough*2.8));
+}
+vec3 tone(vec3 x){
+    return pow(clamp(x*(2.25*x+.04)/(x*(2.12*x+.68)+.13),0.,1.),vec3(.45455));
+}
+void main(){
+    vec3 n=normalize(N),v=normalize(V);
+    if(dot(n,v)<0.) n=-n;
+    vec4 c=material;
+    if(mapped) c.rgb*=texture(albedo,st).rgb;
+    float metal=c.a, rough=roughness;
+    vec2 p=localPos.yz+localPos.x*vec2(.231,.617);
+    float fleck=grain(p*35.);
+    float ndv=max(0.,dot(v,n)),f=pow(max(1.-ndv,0.),5.);
+    vec3 refl=reflect(-v,n);
+    vec3 sky=studio(refl,rough)*intensity.w;
+    if(kind==4){
+        float panel=strip(refl.y*.91+refl.z*.41,-.58,-.22,.20);
+        pixel=vec4(tone((.4+sky)*mix(vec3(.28,.5,.82),c.rgb,.22)*tint*exposure),.028+panel*.055+.55*f);
+        return;
+    }
+    vec3 base=c.rgb;
+    float lines=sin(44.*p.y+sin(4.*p.x));
+    if(kind==1){
+        float band=cos(p.x*2.73);
+        base*=(.87+.215*band+.038*fleck+.031*lines);
+        sky*=.86+.245*band;
+    }
+    if(kind==2){
+        float s=sin(1.055*p.x+.6*sin(.87*p.y));
+        float t=sin(1.9*p.y+.54*cos(.7*p.x));
+        float seam=smoothstep(.78,1.,max(s,t));
+        base*=(.94+.30*fleck-.36*seam+.07*cos(.6*p.y+.4*sin(p.x)));
+        n=normalize(n+vec3(0.,.05*(s+fleck),.05*(t+fleck)));
+    }
+    if(kind==3) base*=.89+.14*sin(29.*p.x+sin(23.*p.y))+.14*fleck;
+    if(kind==9 || kind==10) base*=.98+.03*lines+.026*fleck;
+    vec3 key=normalize(vec3(-.88,-.57,.85));
+    vec3 side=normalize(vec3(.76,-.29,.67));
+    vec3 rim=normalize(vec3(.25,.83,-.4));
+    float front=max(dot(n,key),0.)*intensity.x,back=max(dot(n,side),0.)*intensity.y,edge=max(dot(n,rim),0.)*intensity.z;
+    vec3 diff=base*(.19+1.24*front+1.04*back+.74*edge+.085*n.z);
+    vec3 F=mix(vec3(.035),base,metal);
+    F+=f*(1.-F);
+    vec3 spec=F*sky;
+    float power=mix(360.,28.,rough);
+    float highlights=2.7*intensity.x*pow(max(dot(n,normalize(key+v)),0.),power)
+                    +1.9*intensity.y*pow(max(dot(n,normalize(side+v)),0.),power)
+                    +2.2*intensity.z*pow(max(dot(n,normalize(rim+v)),0.),power);
+    vec3 rgb=spec+F*highlights+diff*(1.-metal);
+    if(kind==5)rgb=diff*1.20+spec*.34+base*.51;
+    if(kind==2)rgb=diff+spec*.33+highlights*.014;
+    if(kind==6)rgb=base*(1.05+.33*front);
+    if(kind==7)rgb=base*(.82+sky*.87+highlights);
+    if(kind==8)rgb=base*(.43+.84*sky+.65*ndv)+highlights*.27+f*vec3(.8,.27,.36);
+    if(kind==11)rgb=base*(.25+.64*sky);
+    vec3 outColor=tone(max(rgb,vec3(0.))*exposure*tint);
+    if(kind==5)outColor=mix(outColor,vec3(1.,.985,.962),.29);
+    pixel=vec4(outColor,1.);
+}`;
+
+export const quad = `#version 300 es
+out vec2 uv;
+void main() {
+    uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+    gl_Position=vec4(uv*2.-1.,0.,1.);
+}`;
+
+export const composite = `#version 300 es
+precision highp float;
+precision highp sampler2D;
+in vec2 uv;
+uniform sampler2D art;
+uniform sampler2D depth;
+uniform vec2 planes;
+uniform float aspect;
+uniform vec4 backdrop;
+uniform vec2 kernel;
+uniform bool detail;
+out vec4 pixel;
+float distanceAt(vec2 p){
+    float z=texture(depth,p).r;
+    return planes.x*planes.y/(planes.y-z*(planes.y-planes.x));
+}
+void main(){
+    vec2 d=uv-vec2(.47,.59);
+    d.x*=aspect*.92;
+    vec3 bg=vec3(.009,.018,.036)+vec3(.151,.208,.256)*exp(-4.55*dot(d,d));
+    bg+=vec3(.019,.026,.036)*exp(-26.*pow(abs(uv.y-.38*uv.x-.64),2.));
+    vec4 paint=texture(art,uv);
+    if(backdrop.a>=0.) bg=backdrop.rgb;
+    float alpha=backdrop.a==0. ? paint.a : 1.;
+    vec3 color=paint.rgb+bg*(alpha-paint.a);
+    float dist=distanceAt(uv);
+    if(detail&&dist<planes.y-.1){
+        // Opposite samples cancel the slope of a continuous, tilted surface.
+        vec2 dp=vec2(1./aspect,1.)*kernel.x/dist;
+        float occ=0.;
+        for(int j=0;j<6;j++){
+            float a=float(j)*2.40;
+            float span=(.18+float(j)*.104)*kernel.y;
+            vec2 t=vec2(cos(a),sin(a))*span*dp;
+            float left=dist-distanceAt(uv-t),right=dist-distanceAt(uv+t);
+            float slope=clamp(left/span,-1.,1.)+clamp(right/span,-1.,1.);
+            float attenuation=1.-smoothstep(.34,2.45,max(left,right));
+            occ+=clamp(slope-.04,0.,1.)*attenuation;
+        }
+        color*=1.-occ*.065;
+    }
+    pixel=vec4(clamp(color,0.,alpha),alpha);
+}`;
