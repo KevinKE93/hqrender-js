@@ -12,8 +12,8 @@
 
 | Setup | Glass contrast | Knurl contrast | Orbit time per frame |
 | --- | ---: | ---: | ---: |
-| HQRender.js · built-in studio | **61.1** | 94.9 | 0.238 ms |
-| Three.js · two directional lights + hemisphere | 4.7 | 25.9 | 0.167 ms |
+| HQRender.js · built-in studio | **61.1** | 94.9 | 0.229 ms |
+| Three.js · two directional lights + hemisphere | 4.7 | 25.9 | 0.171 ms |
 | Three.js · RoomEnvironment + ACES | 11.3 | **110.5** | **0.154 ms** |
 
 The studio gave the glass the strongest reflection. Three.js with RoomEnvironment brought out the most contrast in the metal and rendered the orbit fastest. The knurl is geometry in the same file. Contrast measures light and dark separation in these patches. Physical accuracy would require a calibrated photograph.
@@ -33,7 +33,7 @@ Run `npm ci`, `npm ci --prefix benchmarks/three --ignore-scripts` and `node benc
 
 ## Fine edges and compression
 
-The [100-frame regression](fidelity.json) compares alpha.6 with alpha.5 at two resolutions. The 120 million RGBA pixels matched exactly on the test PC.
+The [112-frame regression](fidelity.json) compares 1.0 with alpha.6 at two resolutions. The 134.4 million RGBA pixels matched exactly on the test PC.
 
 Rendering at 1600 × 1200 for an 800 × 600 product photo cut mean edge error from **5.44 to 1.98** against our 3200 × 2400 reference. Left to right, native, 2× and 4×.
 

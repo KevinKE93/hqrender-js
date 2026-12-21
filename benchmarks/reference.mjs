@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 
 // Pin the fixtures, encoder and decoder as well. Both renderers consume the
 // same immutable geometry, independent of later changes to the example files.
-const baseline = 'v0.1.0-alpha.5';
+const baseline = 'v0.1.0-alpha.6';
 const git = (...args) => execFileSync('git',args,{encoding:'utf8'});
 const commit = git('rev-parse','--verify',baseline+'^{commit}').trim();
 const reference = {
@@ -27,11 +27,4 @@ export async function previousRenderer() {
   return out.outputFiles[0].text;
 }
 
-export function summarize(samples) {
-  const stats=column=>{
-    const times=samples.map(sample=>sample[column]).sort((a,b)=>a-b);
-    const n=times.length;
-    return {median:(times[(n-1)>>1]+times[n>>1])/2,p95:times[Math.ceil(n*.95)-1]};
-  };
-  return {submit:stats(0),frame:stats(1),samples};
-}
+export { summarize } from './statistics.mjs';

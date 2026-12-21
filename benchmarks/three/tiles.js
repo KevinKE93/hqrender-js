@@ -58,7 +58,7 @@ window.tiles=({frames,rounds})=>{
   const views=[],samples={},draws={};
   let first;
   try {
-    for(const id of ['current','alpha5','mesh','instanced']){
+    for(const id of ['current','alpha6','mesh','instanced']){
       const canvas=document.createElement('canvas');
       canvas.width=canvas.height=width;
       const view=id==='mesh'||id==='instanced'?three(canvas,id==='instanced'):hq(canvas,id==='current'?createStudio:window.previous);
@@ -67,7 +67,7 @@ window.tiles=({frames,rounds})=>{
       if(draws[id] !== (id==='mesh'?count:1)) throw Error('Unexpected draws');
       const image=canvas.toDataURL();
       if (id==='current') first=image;
-      if (id==='alpha5' && image!==first) throw Error('Tile pixels changed');
+      if (id==='alpha6' && image!==first) throw Error('Tile pixels changed');
       samples[id]=[];
       views.push({dispose:view.dispose,run(){
         const start=performance.now();

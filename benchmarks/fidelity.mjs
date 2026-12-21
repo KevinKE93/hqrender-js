@@ -44,9 +44,12 @@ async function compare({width,height,requireD3D11,assets}) {
     function draw(name) {
       const stats=studio.render(), settings=studio.getSettings();
       gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
+      const reuse=create===window.after && (name==='transparent'||name.startsWith('backdrop-'));
+      const validPass=reuse ? stats.reused && stats.draws===0 && stats.shadowDraws===0
+        : !stats.reused && stats.draws>0;
       if (gl.isContextLost() || gl.getError()!==gl.NO_ERROR ||
           gl.drawingBufferWidth!==width || gl.drawingBufferHeight!==height ||
-          !stats.draws || !stats.triangles || stats.samples!==settings.quality.samples)
+          !validPass || !stats.triangles || stats.samples!==settings.quality.samples)
         throw Error(name+' failed WebGL, size, draw count or MSAA checks');
       let nonzero=0, opaque=0, edges=0;
       for (let i=0;i<pixels;i++) {
@@ -134,6 +137,14 @@ async function compare({width,height,requireD3D11,assets}) {
     shot('hdr-shadow',s=>full(s)&&s.shadowDraws>0);
     both(s=>s.setCamera({yaw:57}));
     shot('hdr-cached-shadow',s=>full(s)&&s.shadowDraws===0);
+    for(const [i,background] of ['studio',[.9,.2,.45],'transparent',flat].entries()) {
+      both(s=>s.setLighting({background}));
+      shot('backdrop-'+i,full);
+    }
+    both(s=>s.setLighting({exposure:.6}));
+    shot('new-exposure',full);
+    both(s=>s.setLighting({exposure:1,rotation:7}));
+    shot('rotate-lights',s=>full(s)&&s.shadowDraws>0);
 
     const tile={
       positions:new Float32Array([-.4,-.4,0, .4,-.4,0, .4,.4,0, -.4,.4,0]),
@@ -238,7 +249,7 @@ try {
       await page.addScriptTag({content:old.text});
       await page.addScriptTag({content:current.text});
       const group=await page.evaluate(compare,{width,height,requireD3D11:win,assets:[...fixtures.keys()]});
-      assert.equal(group.frames.length,42+fixtures.size*4);
+      assert.equal(group.frames.length,48+fixtures.size*4);
       group.changedPixels=group.frames.reduce((n,f)=>n+f.changedPixels,0);
       group.maxChannelDelta=Math.max(...group.frames.map(f=>f.maxChannelDelta));
       report.groups.push(group);

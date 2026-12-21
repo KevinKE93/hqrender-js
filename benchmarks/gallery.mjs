@@ -1,4 +1,4 @@
-// Lay out existing screenshots at native size, without rerunning the benchmark.
+// Use native lens crops and a downscaled scene preview from the actual renders.
 import { readFile, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
@@ -59,4 +59,38 @@ try {
   },dataURL(png));
   await writeFile(shot('viewers'),png);
   console.log('All six crops match. Wrote benchmarks/screenshots/viewers.png');
+  // A compact README preview. Use identical crops and scaling in both rows.
+  const images=await Promise.all(['spheres','game','rush-instanced'].map(async key=>dataURL(await readFile(shot(key)))));
+  const preview=await page.evaluate(async sources=>{
+    const [spheres,hq,three]=await Promise.all(sources.map(async src=>{
+      const image=new Image();
+      image.src=src;
+      await image.decode();
+      return image;
+    }));
+    if (spheres.width!==4916 || spheres.height!==2216 ||
+        [hq,three].some(img=>img.width!==1280 || img.height!==720)) throw Error('Unexpected scene dimensions');
+    const board=document.createElement('canvas');
+    board.width=1680;
+    board.height=1124;
+    const c=board.getContext('2d');
+    c.imageSmoothingQuality='high';
+    c.fillStyle='#0c1626';
+    c.fillRect(0,0,board.width,board.height);
+    for(const [i,game] of [hq,three].entries()){
+      const y=i*550;
+      c.fillStyle='#f3f7ff';
+      c.font='bold 44px Arial';
+      c.fillText(i?'Three.js':'HQRender.js',28,y+65);
+      c.fillStyle='#b0c2db';
+      c.font='34px Arial';
+      c.fillText('Glass  /  Dusk HDR',452,y+64);
+      c.fillText(i?'33 cars  /  InstancedMesh':'33 cars  /  Automatic batching',866,y+64);
+      for(let k=0;k<2;k++)c.drawImage(spheres,8+(k+2)*818,112+1104*i,810,900,28+412*k,y+92,405,450);
+      c.drawImage(game,0,0,1280,720,852,y+92,800,450);
+    }
+    return board.toDataURL().split(',')[1];
+  },images);
+  await writeFile(shot('scenes'),Buffer.from(preview,'base64'));
+  console.log('Wrote benchmarks/screenshots/scenes.png');
 } finally { await browser.close(); }

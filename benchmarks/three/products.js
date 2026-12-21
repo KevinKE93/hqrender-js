@@ -128,11 +128,11 @@ window.benchmarkModel=async ({name,width,height,frames,rounds})=>{
   const model=await decodeGLB(bytes);
   const viewers=[],samples={},images={};
   try {
-    for(const id of ['alpha5','current','three']){
+    for(const id of ['alpha6','current','three']){
       const canvas=document.createElement('canvas');
       canvas.width=width; canvas.height=height;
       const adapter=id==='three'?await three(canvas,config,bytes):
-        hq(canvas,config,model,id==='alpha5'?window.previous:createStudio);
+        hq(canvas,config,model,id==='alpha6'?window.previous:createStudio);
       const gl=canvas.getContext('webgl2');
       const pixel=new Uint8Array(4);
       viewers.push({id,...adapter,canvas,run(){
@@ -154,7 +154,7 @@ window.benchmarkModel=async ({name,width,height,frames,rounds})=>{
         const count=v.draw(yaw);
         if(count!==config.triangles+2) throw Error('Triangle mismatch '+v.id+' '+count);
         const shot=v.canvas.toDataURL().split(',')[1];
-        if(v.id==='alpha5') ref=shot;
+        if(v.id==='alpha6') ref=shot;
         else {
           if(v.id==='current'&&ref!==shot) throw Error('Pixel regression '+name+' '+step);
           images[v.id+'-'+step]=shot;

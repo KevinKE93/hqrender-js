@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { strict as assert } from 'node:assert';
-import { summarize } from './reference.mjs';
+import { merge } from './statistics.mjs';
 
 // Use fresh browser processes and rotate workloads. Report all rounds,
 // including slow ones, with one distribution per feature and renderer.
@@ -17,16 +17,6 @@ for(let run=0;run<3;run++){
   }
 }
 
-function merge(paths) {
-  const out={};
-  for(const key of Object.keys(paths[0])) {
-    const rows=paths.map(path=>path[key]);
-    const samples=rows.flatMap(row=>row.samples);
-    const {submit,frame}=summarize(samples);
-    out[key]={submit,frame,runMedians:rows.map(row=>row.frame.median),samples};
-  }
-  return out;
-}
 const [orbit]=reports.orbit, [products]=reports.products, [tiles]=reports.tiles;
 for(const runs of Object.values(reports)){
   for(const report of runs){
