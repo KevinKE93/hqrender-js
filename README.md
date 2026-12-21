@@ -2,7 +2,7 @@
 
 A WebGL 2 renderer for JavaScript applications. Light a product, animate a game asset or place a 3D object over a web page. Your application owns the canvas, input, layout and render loop.
 
-[Download the offline lab](https://github.com/KevinKE93/loupe-renderer/raw/refs/heads/main/demo/loupe.html) · [WatchLab online](https://watchlab.laoke.ai/) · [中文](README.zh-CN.md) · [API](docs/API.md) · [Roadmap](ROADMAP.md)
+[Download the offline lab](https://github.com/KevinKE93/loupe-renderer/releases/download/v0.1.0-alpha.1/loupe.html) · [WatchLab online](https://watchlab.laoke.ai/) · [中文](README.zh-CN.md) · [API](docs/API.md) · [Roadmap](ROADMAP.md)
 
 ![Interactive lens with studio lighting, metal controls and an assembly slider](docs/lab.png)
 

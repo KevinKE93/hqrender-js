@@ -2,7 +2,7 @@
 
 面向前端开发者的 WebGL 2 渲染 SDK。适合电商商品展示、游戏道具和网页三维视觉。应用负责界面、输入和帧循环，SDK 负责绘制。
 
-[下载离线实验室](https://github.com/KevinKE93/loupe-renderer/raw/refs/heads/main/demo/loupe.html) · [WatchLab 在线案例](https://watchlab.laoke.ai/) · [英文文档](README.md) · [API](docs/API.md) · [路线图](ROADMAP.md)
+[下载离线实验室](https://github.com/KevinKE93/loupe-renderer/releases/download/v0.1.0-alpha.1/loupe.html) · [WatchLab 在线案例](https://watchlab.laoke.ai/) · [英文文档](README.md) · [API](docs/API.md) · [路线图](ROADMAP.md)
 
 ![镜头的渲染调试界面](docs/lab.png)
 
