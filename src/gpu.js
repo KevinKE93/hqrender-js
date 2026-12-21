@@ -1,4 +1,5 @@
 import { vertex, surface, quad, composite } from './shaders.js';
+import { textureSlots } from './state.js';
 
 function program(gl, vert, frag) {
   const handle = gl.createProgram();
@@ -75,26 +76,62 @@ export function upload(gl, parts) {
   }
 }
 
-export function texture(gl, source) {
-  if (!source) return null;
+function texture(gl, source, srgb) {
+  if (typeof source !== 'object') throw TypeError('Expected a texture image source');
   const tex = gl.createTexture();
   if (!tex) throw Error('Texture allocation failed');
+  const conversion = gl.getParameter(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL);
   try {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    const error = gl.getError();
+    if (error !== gl.NO_ERROR) throw Error('Texture upload failed (WebGL ' + error + ')');
     return tex;
   } catch (error) {
     gl.deleteTexture(tex);
     throw error;
+  } finally {
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, conversion);
   }
+}
+
+export function releaseTextures(gl, maps, keep = []) {
+  for (const tex of new Set(maps)) if (tex && !keep.includes(tex)) gl.deleteTexture(tex);
+}
+
+// Stage replacements before releasing old handles. Reuse untouched slots and
+// share packed maps within one material, except across colour spaces.
+export function uploadTextures(gl, mat, previous, patch) {
+  if (previous && !textureSlots.some(slot => slot in patch)) return previous.maps;
+  const maps = [], old = previous?.maps ?? [];
+  const colors = new Map(), data = new Map();
+  try {
+    for (const [i,slot] of textureSlots.entries()) {
+      const source = mat[slot];
+      if (source == null) continue;
+      const srgb = slot === 'albedo' || slot === 'emissiveMap';
+      const cache = srgb ? colors : data;
+      if (!cache.has(source)) {
+        const refresh = !previous || textureSlots.some(key => key in patch && mat[key] === source);
+        cache.set(source, refresh ? texture(gl, source, srgb) : old[i]);
+      }
+      maps[i] = cache.get(source);
+    }
+  } catch (error) {
+    releaseTextures(gl, maps, old);
+    throw error;
+  }
+  releaseTextures(gl, old, maps);
+  return maps;
 }
 
 export function pipeline(gl) {
   const main = program(gl, vertex, surface);
-  let post;
+  let post, detailed;
   try { post = program(gl, quad, composite); }
   catch (error) { gl.deleteProgram(main.handle); throw error; }
   const possible = format => [...gl.getInternalformatParameter(gl.RENDERBUFFER, format, gl.SAMPLES)];
@@ -150,9 +187,19 @@ export function pipeline(gl) {
       throw error;
     }
   }
-  return { main, post, maxSize, resize, blank, dispose() {
+  // Plain scenes never compile or execute the extra material shader.
+  function detailedProgram() {
+    if (!detailed) {
+      detailed = program(gl, vertex, surface.replace('\n', '\n#define MATERIAL_MAPS\n'));
+      gl.useProgram(detailed.handle);
+      textureSlots.forEach((slot,i) => gl.uniform1i(detailed.uniforms[slot], i));
+    }
+    return detailed;
+  }
+  return { main, detailedProgram, post, maxSize, resize, blank, dispose() {
     target?.dispose();
     gl.deleteTexture(blank);
+    if (detailed) gl.deleteProgram(detailed.handle);
     gl.deleteProgram(main.handle);
     gl.deleteProgram(post.handle);
   } };

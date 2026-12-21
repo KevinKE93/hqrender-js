@@ -1,5 +1,7 @@
 // Optional GLB 2.0 reader for static triangle meshes. All data comes from the
 // supplied byte range. Nothing in a document is interpreted as a URL.
+import { fit } from './framing.js';
+
 const MiB = 1024 * 1024;
 const identity = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
 const vector = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
@@ -273,9 +275,12 @@ function dimensions(bytes, mime) {
   throw Error('GLB: unsupported JPEG frame');
 }
 
-async function bitmap(ctx, source) {
+async function bitmap(ctx, source, charged) {
+  // A packed ORM image shares one linear upload within a material. A source
+  // also used for a colour map needs a separate sRGB view, but only one decode.
+  if (charged.has(source)) return ctx.images.get(source);
+  charged.add(source);
   if (ctx.images.has(source)) {
-    // Distinct materials upload separate GPU textures even for one source.
     const cached = ctx.images.get(source);
     ctx.pixels += cached.width * cached.height;
     check(ctx.pixels <= 16777216, 'image dimensions exceed budget');
@@ -311,11 +316,28 @@ async function loadMaterial(ctx, index) {
     result.finish = 'glass';
     ctx.warnings.add('BLEND uses the glass finish. Exact opacity and alpha textures are not reproduced.');
   } else check((m.alphaMode ?? 'OPAQUE') === 'OPAQUE', 'unsupported alpha mode');
-  if (m.normalTexture || m.occlusionTexture || m.emissiveTexture || m.emissiveFactor || pbr.metallicRoughnessTexture)
-    ctx.warnings.add('Normal, occlusion, emission and metallic-roughness maps are ignored.');
-  if (pbr.baseColorTexture !== undefined) {
-    const ref = pbr.baseColorTexture;
-    check(record(ref) && (ref.texCoord ?? 0) === 0, 'only TEXCOORD_0 is supported');
+  if (m.emissiveFactor !== undefined) {
+    check(vector(m.emissiveFactor,3) && m.emissiveFactor.every(unit), 'invalid emissive factor');
+    result.emissive = m.emissiveFactor;
+  }
+  if (m.normalTexture?.scale !== undefined) {
+    check(Number.isFinite(m.normalTexture.scale), 'invalid normal scale');
+    result.normalScale = m.normalTexture.scale;
+  }
+  if (m.occlusionTexture?.strength !== undefined) {
+    check(unit(m.occlusionTexture.strength), 'invalid occlusion strength');
+    result.occlusionStrength = m.occlusionTexture.strength;
+  }
+  const color = new Set(), data = new Set();
+  for (const [slot,ref,charged] of [
+    ['albedo', pbr.baseColorTexture, color],
+    ['normalMap', m.normalTexture, data],
+    ['metallicRoughnessMap', pbr.metallicRoughnessTexture, data],
+    ['occlusionMap', m.occlusionTexture, data],
+    ['emissiveMap', m.emissiveTexture, color]
+  ]) {
+    if (ref === undefined) continue;
+    check(record(ref) && (ref.texCoord === undefined || ref.texCoord === 0), 'only TEXCOORD_0 is supported');
     const texture = entry(ctx.json.textures, ref.index, 'texture');
     if (texture.sampler !== undefined) {
       const s = entry(ctx.json.samplers, texture.sampler, 'sampler');
@@ -323,17 +345,9 @@ async function loadMaterial(ctx, index) {
         (s.magFilter ?? 9729) !== 9729 || (s.minFilter ?? 9987) !== 9987)
         ctx.warnings.add('Custom samplers are replaced with repeat wrapping and linear mip filtering.');
     }
-    result.albedo = await bitmap(ctx, texture.source);
+    result[slot] = await bitmap(ctx, texture.source, charged);
   }
   return result;
-}
-
-function fit(min, max) {
-  const target = min.map((v,i) => (max[i]+v)/2);
-  const [x,y,z] = target.map((v,i) => v-min[i]);
-  const fov = 30;
-  const distance = z + 1.1*Math.max(x,y,z*.05,1e-8) / Math.tan(fov*Math.PI/360);
-  return { target, yaw:0, pitch:0, roll:0, fov, distance };
 }
 
 export async function decodeGLB(input) {
@@ -371,7 +385,12 @@ export async function decodeGLB(input) {
           const name = index === undefined ? undefined : json.materials[index].name;
           materialNames[material] = typeof name === 'string' && name.trim() ? name : material;
         }
-        check(!scene.materials[material].albedo || data.texcoords, 'base color texture needs TEXCOORD_0');
+        if (!data.texcoords) {
+          const mat = scene.materials[material];
+          check(!mat.albedo, 'base color texture needs TEXCOORD_0');
+          if (mat.normalMap || mat.occlusionMap || mat.metallicRoughnessMap || mat.emissiveMap)
+            ctx.warnings.add('Additional texture maps are skipped for primitives without TEXCOORD_0.');
+        }
         scene.parts.push({ id:'node-' + id + '/' + i, material, ...data });
       }
     }

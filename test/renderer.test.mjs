@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudio } from '@kevinke93/hqrender-js';
-import { camera, validateScene, transform } from '../src/state.js';
+import { camera, validateScene, transform, material, snapshot } from '../src/state.js';
 import { createLens } from '../examples/lens.js';
 
 test('import is DOM-free and a missing context gives a useful error', () => {
@@ -49,4 +49,37 @@ test('sample controls cover every part, including intermediate poses', () => {
     for (const [name,t] of Object.entries(pose)) transform(parts.get(name),t);
     assert.ok(camera(model.camera(progress)).distance > 0);
   }
+});
+
+test('material factors and public scene snapshots preserve ownership', () => {
+  const model = createLens();
+  const source = model.scene.parts[0], mat = model.scene.materials[source.material];
+  const bitmap = {};
+  Object.assign(mat, { normalMap:bitmap, emissive:[1.2,.3,.4] });
+  const state=validateScene(model.scene);
+  const p=state.parts.get(source.id);
+  const rotation=[22,18,0];
+  transform(p,{rotation,position:[2,3,4],visible:false,scale:.75});
+  rotation[0]=90;
+  const copy=snapshot(state), part=copy.parts[0], m=copy.materials[source.material];
+  assert.deepEqual(part.rotation,[22,18,0]);
+  assert.equal(part.scale,.75);
+  assert.equal(part.visible,false);
+  assert.equal(m.occlusionStrength,1);
+  assert.equal(m.normalScale,1);
+  assert.equal(m.normalMap,bitmap);
+  assert.equal(part.positions,source.positions);
+  assert.equal(part.indices,source.indices);
+  assert.equal('matrix' in part,false);
+  assert.equal('index' in m,false);
+  m.emissive[0]=0;
+  part.position[0]=100;
+  part.rotation[0]=45;
+  assert.equal(state.materials.get(source.material).emissive[0],1.2);
+  assert.equal(p.position[0],2);
+  assert.equal(p.rotation[0],22);
+  for (const invalid of [
+    {normalScale:Infinity}, {occlusionStrength:1.01}, {occlusionStrength:-.1},
+    {emissive:[0,0]}, {emissive:[0,-1,0]}, {emissive:[NaN,0,0]}
+  ]) assert.throws(() => material({...mat,...invalid}), /Invalid|3-vector/);
 });

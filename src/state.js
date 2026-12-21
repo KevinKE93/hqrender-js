@@ -1,6 +1,7 @@
 const rad = Math.PI / 180;
 const finishes = ['plain', 'stripe', 'leather', 'frost', 'glass', 'enamel', 'ink',
   'polished', 'gem', 'brushed', 'satin', 'engraved'];
+export const textureSlots = ['albedo', 'normalMap', 'metallicRoughnessMap', 'occlusionMap', 'emissiveMap'];
 
 export function number(value, label, min = -Infinity, max = Infinity) {
   if (!Number.isFinite(value) || value < min || value > max) throw RangeError('Invalid ' + label);
@@ -24,7 +25,10 @@ export function material(m) {
   const color = triple(m.color, 'color', 0, 1);
   const metalness = number(m.metalness ?? 0, 'metalness', 0, 1);
   const roughness = number(m.roughness ?? 0.35, 'roughness', 0, 1);
-  return { ...m, color, index, metalness, roughness };
+  const normalScale = number(m.normalScale ?? 1, 'normalScale');
+  const occlusionStrength = number(m.occlusionStrength ?? 1, 'occlusionStrength', 0, 1);
+  const emissive = triple(m.emissive ?? [0,0,0], 'emissive', 0);
+  return { ...m, color, index, metalness, roughness, normalScale, occlusionStrength, emissive };
 }
 
 export function lighting(opts) {
@@ -34,6 +38,7 @@ export function lighting(opts) {
     : opts.background === 'transparent' ? [0, 0, 0, 0]
     : [...triple(opts.background, 'background', 0, 1), 1];
   return { ...opts, backdrop, exposure: number(opts.exposure, 'exposure', 0),
+    background: typeof opts.background === 'string' ? opts.background : backdrop.slice(0,3),
     tint: triple(opts.tint, 'tint', 0),
     intensity: ['key', 'fill', 'rim', 'reflection'].map(k => number(opts[k], k, 0)),
     matrix: [s, c, 0, 0, 0, 1, -c, s, 0] };
@@ -62,6 +67,7 @@ export function transform(part, patch) {
   if (patch.visible !== undefined && typeof patch.visible !== 'boolean') throw TypeError('Invalid visibility');
   if (patch.rotation !== undefined) {
     const [x, y, z] = triple(patch.rotation, 'rotation');
+    part.rotation = [x,y,z];
     const a = Math.cos(x*rad), b = Math.sin(x*rad), c = Math.cos(y*rad);
     const d = Math.sin(y*rad), e = Math.cos(z*rad), f = Math.sin(z*rad);
     // Rz * Ry * Rx, column-major as expected by uniformMatrix3fv.
@@ -99,10 +105,29 @@ export function validateScene(input) {
       checked.set(indices, max);
     }
     if (checked.get(indices) >= positions.length / 3) throw RangeError('Index out of range for ' + id);
-    const state = { ...data, visible: true, scale: 1, position: [0,0,0],
+    const state = { ...data, visible: true, scale: 1, position: [0,0,0], rotation: [0,0,0],
       matrix: new Float32Array([1,0,0, 0,1,0, 0,0,1]) };
     transform(state, data);
     parts.set(id, state);
   }
+  return { materials, parts };
+}
+
+// Deliberately whitelist public data. Never expose GPU handles or derived matrices.
+export function snapshot(state) {
+  const materials = Object.fromEntries(Array.from(state.materials, ([name, m]) => {
+    const { metalness, roughness, normalScale, occlusionStrength } = m;
+    const copy = { color: [...m.color], metalness, roughness, finish: finishes[m.index],
+      doubleSided: m.doubleSided ?? false, normalScale, occlusionStrength, emissive: [...m.emissive] };
+    for (const slot of textureSlots) if (m[slot] !== undefined) copy[slot] = m[slot];
+    return [name, copy];
+  }));
+  const parts = Array.from(state.parts.values(), p => {
+    const { id, material, positions, normals, indices, scale, visible } = p;
+    const copy = { id, material, positions, normals, indices, scale, visible,
+      position: [...p.position], rotation: [...p.rotation] };
+    if (p.texcoords !== undefined) copy.texcoords = p.texcoords;
+    return copy;
+  });
   return { materials, parts };
 }

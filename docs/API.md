@@ -1,10 +1,10 @@
 # Application integration
 
-Import `createStudio` from `src/index.js` or from a local installation of `@kevinke93/hqrender-js`. The renderer only needs a browser canvas and WebGL 2. The [declarations](../src/index.d.ts) list all options. There is no dependency on a component framework or a specific scene graph.
+For drag, zoom, responsive sizing and model replacement, start with the [interactive viewer](VIEWER.md). For manual drawing, import `createStudio` from `src/index.js` or from a local installation of `@kevinke93/hqrender-js`. The renderer only needs a browser canvas and WebGL 2. The [declarations](../src/index.d.ts) list all options. There is no dependency on a component framework or a specific scene graph.
 
 ## Model files
 
-For binary glTF, use the [optional GLB reader](GLB.md). It returns a scene, world bounds, a suggested camera and a disposer. The [host examples](../examples/hosts/hosts.js) show how to schedule event-driven, frame-driven and scroll-driven rendering independently.
+Use [loadModel](IO.md) for a URL, a local file, binary data or an existing scene. It returns a scene, world bounds, a suggested camera, warnings and a disposer. For direct decoding, use the [GLB reader](GLB.md), [glTF JSON or OBJ adapters](FORMATS.md) or the [SGL codec](#geometry-compression). Read [image and model output](OUTPUT.md) to capture a frame or export the current pose. The [host examples](../examples/hosts/hosts.js) show how to schedule event-driven, frame-driven and scroll-driven rendering independently.
 
 ## Mesh input
 
@@ -42,6 +42,9 @@ Use one renderer per canvas. Size the canvas using CSS and pass the displayed di
 
 | Call | Effect |
 | --- | --- |
+| `canvas` | The renderer's HTML canvas. |
+| `getSettings()` | Read a snapshot of camera, lighting, quality, logical width and height and device pixel ratio. |
+| `getScene()` | Snapshot poses and material parameters. Treat shared typed arrays and sources as read-only. The snapshot does not extend bitmap lifetime. |
 | `setScene(scene)` | Validate and replace all geometry. IDs must be nonempty and unique. Retain CPU arrays and texture sources unmodified for context recovery. |
 | `setTransform(id, patch)` | Change position, Euler rotation, positive uniform scale or visibility. Only the supplied fields change. |
 | `setMaterial(name, patch)` | Update all parts sharing this material. Set `albedo: null` to remove a map. |
@@ -58,7 +61,7 @@ Subscribe to `webglcontextlost` to pause your own loop. The SDK retains geometry
 
 Supply linear RGB triples in [0,1], metalness and roughness in [0,1]. Choose one of `plain`, `stripe`, `leather`, `frost`, `glass`, `enamel`, `ink`, `polished`, `gem`, `brushed`, `satin` or `engraved`. The patterned finishes use local coordinates. The examples use millimetre-scale units.
 
-For an optional opaque sRGB base colour map, set `albedo` to a decoded image source and `texcoords` to a Float32Array containing one UV pair per vertex. V=0 samples the first source row. Supply your own CORS-readable images. Use `doubleSided: true` for open shells. Glass uses a thin reflective approximation. Its parts are sorted by their origin, so intersecting transparent meshes can produce ordering artifacts.
+For an optional opaque sRGB base colour map, set `albedo` to a decoded image source and `texcoords` to a Float32Array containing one UV pair per vertex. V=0 samples the first source row. Supply your own CORS-readable images. The [material guide](MATERIALS.md) covers normal, metallic-roughness, occlusion and emissive maps, channel order, color spaces and ownership. Use `doubleSided: true` for open shells. Glass uses a thin reflective approximation. Its parts are sorted by their origin, so intersecting transparent meshes can produce ordering artifacts.
 
 Background options are `'studio'`, `'transparent'` or a constant sRGB triple. Transparent mode produces premultiplied output. The lighting controls are artistic multipliers, not physical units.
 

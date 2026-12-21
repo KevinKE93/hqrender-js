@@ -1,6 +1,9 @@
 const { chromium, firefox, webkit } = require('playwright');
 const { build } = require('esbuild');
 const fs = require('node:fs');
+const { testViewer } = require('./viewer.cjs');
+const { testWorker } = require('./worker.cjs');
+const { testMaterials } = require('./materials.cjs');
 const { testImport, testHosts } = require('./pages.cjs');
 const assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
@@ -156,6 +159,10 @@ async function main() {
       return { ...actual, restored:!!ext, frameIntervalMedianMs:periods[29], frameIntervalP95Ms:periods[56] };
     });
     console.log('SDK checks passed.', result);
+    for (const run of [testWorker,testMaterials,testViewer]) {
+      await page.goto('about:blank');
+      await run(page);
+    }
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 }

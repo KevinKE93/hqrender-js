@@ -77,6 +77,20 @@ test('large deltas, negative jumps and high 16/32-bit indices retain their origi
   }
 });
 
+test('preserves scalar finish settings and refuses each non-serializable texture slot', async () => {
+  const input=fixture();
+  const m=input.materials['__proto__'];
+  Object.assign(m,{emissive:[.2,.4,.3],normalScale:.75,occlusionStrength:.42});
+  const slots=['normalMap','metallicRoughnessMap','occlusionMap','emissiveMap'];
+  for (const slot of slots) {
+    m[slot]={};
+    await assert.rejects(encodeScene(input),new RegExp(slot));
+    m[slot]=null;
+  }
+  const copy=await decodeScene(await encodeScene(input));
+  assert.deepEqual(copy.materials['__proto__'],m);
+});
+
 test('rejects invalid parts and texture data without silently dropping attributes', async () => {
   for (const [change, reason] of [
     [s => { s.parts[0].material = 'constructor'; }, /unknown material/],

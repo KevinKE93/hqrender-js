@@ -1,6 +1,6 @@
 {
   "name": "@kevinke93/hqrender-js",
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0-alpha.3",
   "private": true,
   "type": "module",
   "sideEffects": false,
@@ -17,7 +17,28 @@
     "./glb": {
       "types": "./src/glb.d.ts",
       "import": "./src/glb.js"
-    }
+    },
+    "./io": {
+      "types": "./src/io.d.ts",
+      "import": "./src/io.js"
+    },
+    "./formats": {
+      "types": "./src/formats.d.ts",
+      "import": "./src/formats.js"
+    },
+    "./capture": {
+      "types": "./src/capture.d.ts",
+      "import": "./src/capture.js"
+    },
+    "./viewer": {
+      "types": "./src/viewer.d.ts",
+      "import": "./src/viewer.js"
+    },
+    "./export": {
+      "types": "./src/export.d.ts",
+      "import": "./src/export.js"
+    },
+    "./decode.worker.js": "./src/decode.worker.js"
   },
   "files": [
     "src",
@@ -25,7 +46,9 @@
   ],
   "scripts": {
     "build:demo": "node scripts/demo.mjs",
-    "test": "node --test test/renderer.test.mjs test/codec.test.mjs test/scenes.test.mjs test/glb.test.mjs",
+    "build:sdk": "node scripts/sdk.mjs",
+    "test:package": "npm run build:sdk && node test/package.mjs",
+    "test": "node --test test/*.test.mjs",
     "test:browser": "node test/browser.cjs",
     "check:types": "tsc --strict --noEmit --lib ES2022,DOM --module NodeNext --target ES2022 test/api.ts",
     "measure": "node scripts/measure.mjs",
@@ -45,6 +68,7 @@
   "devDependencies": {
     "playwright": "1.66.1",
     "typescript": "5.9.3",
-    "esbuild": "0.25.12"
+    "esbuild": "0.25.12",
+    "gltf-validator": "2.0.0-dev.3.10"
   }
 }

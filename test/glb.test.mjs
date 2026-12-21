@@ -213,3 +213,95 @@ test('rejects untrusted ranges, invalid topology and unsupported features', asyn
     [(j,b,p) => { images(j,b,p); j.materials[0].pbrMetallicRoughness.baseColorTexture.texCoord=1; }, /TEXCOORD_0/]
   ]) await assert.rejects(decodeGLB(fixture(edit)), error);
 });
+
+test('imports all UV0 texture roles, factors and shared sources', async t => {
+  const previous = globalThis.createImageBitmap;
+  t.after(() => {
+    if (previous === undefined) delete globalThis.createImageBitmap;
+    else globalThis.createImageBitmap = previous;
+  });
+  let opened=0, closed=0;
+  globalThis.createImageBitmap = async blob => {
+    opened++;
+    const png = blob.type === 'image/png';
+    return { width:png?2:4, height:png?3:2, close() { closed++; } };
+  };
+  const maps = (j,b,p) => {
+    images(j,b,p);
+    j.meshes[0].primitives=[p];
+    const m=j.materials[0];
+    m.pbrMetallicRoughness.metallicRoughnessTexture={index:2};
+    m.occlusionTexture={index:2,strength:.7};
+    m.normalTexture={index:1,texCoord:0,scale:.5};
+    m.emissiveTexture={index:0};
+    m.emissiveFactor=[1,.4,.7];
+  };
+  const model = await decodeGLB(fixture(maps));
+  const m = model.scene.materials['material-0'];
+  assert.deepEqual(model.warnings,[]);
+  assert.equal(opened,2);
+  assert.equal(m.normalMap,m.albedo);
+  assert.equal(m.emissiveMap,m.albedo);
+  assert.equal(m.occlusionMap,m.metallicRoughnessMap);
+  assert.notEqual(m.albedo,m.occlusionMap);
+  assert.equal(m.normalScale,.5);
+  assert.equal(m.occlusionStrength,.7);
+  assert.deepEqual(m.emissive,[1,.4,.7]);
+  assert.equal(validateScene(model.scene).materials.size,1);
+  model.dispose(); model.dispose();
+  assert.equal(closed,2);
+
+  const noUV = await decodeGLB(fixture((j,b,p) => {
+    maps(j,b,p);
+    delete p.attributes.TEXCOORD_0;
+    delete j.materials[0].pbrMetallicRoughness.baseColorTexture;
+  }));
+  assert.match(noUV.warnings.join(' '),/TEXCOORD_0/);
+  noUV.dispose();
+
+  for (const [mutate,reason] of [
+    [m => { m.normalTexture.texCoord=1; }, /TEXCOORD_0/],
+    [m => { m.emissiveTexture.index=9; }, /texture reference/],
+    [m => { m.normalTexture.scale='2'; }, /normal scale/],
+    [m => { m.occlusionTexture.strength=1.1; }, /occlusion strength/],
+    [m => { m.emissiveFactor=[1,2,3]; }, /emissive/]
+  ]) {
+    await assert.rejects(decodeGLB(fixture((j,b,p) => {
+      maps(j,b,p);
+      mutate(j.materials[0]);
+    })), reason);
+    assert.equal(closed,opened);
+  }
+});
+
+test('charges a packed image once per material and transfer function', async t => {
+  const previous=globalThis.createImageBitmap;
+  t.after(() => {
+    if (previous === undefined) delete globalThis.createImageBitmap;
+    else globalThis.createImageBitmap = previous;
+  });
+  let closed=0;
+  globalThis.createImageBitmap=async () => ({width:4096,height:4096,close(){closed++;}});
+  const packed=(j,b,p) => {
+    images(j,b,p);
+    j.meshes[0].primitives=[p];
+    b.writeUInt32BE(4096,104);
+    b.writeUInt32BE(4096,108);
+    j.materials[0]={
+      pbrMetallicRoughness:{metallicRoughnessTexture:{index:0}}, occlusionTexture:{index:1}
+    };
+  };
+  const model=await decodeGLB(fixture(packed));
+  assert.equal(model.scene.materials['material-0'].occlusionMap.width,4096);
+  model.dispose();
+  await assert.rejects(decodeGLB(fixture((j,b,p) => {
+    packed(j,b,p);
+    j.materials[0].emissiveTexture={index:0};
+  })), /budget/);
+  await assert.rejects(decodeGLB(fixture((j,b,p) => {
+    packed(j,b,p);
+    j.materials[1]=j.materials[0];
+    j.meshes[0].primitives.push({...p,material:1});
+  })), /budget/);
+  assert.equal(closed,3);
+});

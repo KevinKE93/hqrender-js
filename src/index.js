@@ -1,5 +1,5 @@
-import { pipeline, upload, texture } from './gpu.js';
-import { number, transform, material, lighting, camera, quality, validateScene } from './state.js';
+import { pipeline, upload, uploadTextures, releaseTextures } from './gpu.js';
+import { number, transform, material, lighting, camera, quality, validateScene, snapshot, textureSlots } from './state.js';
 
 const owners = new WeakSet();
 
@@ -17,13 +17,19 @@ export function createStudio(canvas, options = {}) {
   if (!gl) throw Error('WebGL 2 is required');
   let gpu = pipeline(gl), state = { materials: new Map(), parts: new Map() };
   let geometry = upload(gl, []), disposed = false, lost = false;
-  let solid = [], transparent = [];
+  let solid = [], transparent = [], detailed = false;
   const guard = () => { if (disposed) throw Error('Renderer disposed'); };
   const active = () => { guard(); if (lost) throw Error('WebGL context lost'); };
+  function prepare(mat, previous, patch) {
+    mat.maps = uploadTextures(gl, mat, previous, patch);
+    mat.mask = mat.maps.reduce((flags,tex,i) => tex ? flags | (1 << i) : flags, 0);
+    mat.detailed = !!(mat.mask & ~1) || mat.emissive.some(v => v !== 0);
+  }
   function arrange() {
-    solid = []; transparent = [];
+    solid = []; transparent = []; detailed = false;
     for (const mesh of geometry.meshes) {
       mesh.surface = state.materials.get(mesh.part.material);
+      detailed ||= mesh.surface.detailed;
       (mesh.surface.finish === 'glass' ? transparent : solid).push(mesh);
     }
   }
@@ -32,17 +38,17 @@ export function createStudio(canvas, options = {}) {
     let replacement;
     try {
       for (const mat of next.materials.values()) {
-        mat.tex = texture(gl, mat.albedo);
-        if (mat.tex) created.push(mat.tex);
+        prepare(mat);
+        created.push(mat.maps);
       }
       replacement = upload(gl, [...next.parts.values()]);
     } catch (error) {
-      created.forEach(tex => gl.deleteTexture(tex));
+      created.forEach(maps => releaseTextures(gl, maps));
       throw error;
     }
     if (next !== state) {
       geometry.dispose();
-      for (const mat of state.materials.values()) gl.deleteTexture(mat.tex);
+      for (const mat of state.materials.values()) releaseTextures(gl, mat.maps);
     }
     state = next;
     geometry = replacement;
@@ -78,8 +84,9 @@ export function createStudio(canvas, options = {}) {
     gl.disable(gl.BLEND);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(gpu.main.handle);
-    const u = gpu.main.uniforms;
+    const program = detailed ? gpu.detailedProgram() : gpu.main;
+    gl.useProgram(program.handle);
+    const u = program.uniforms;
     const { near, far, eye, focal, matrix } = cam;
     gl.uniformMatrix3fv(u.view, false, matrix);
     gl.uniformMatrix3fv(u.lights, false, light.matrix);
@@ -90,19 +97,33 @@ export function createStudio(canvas, options = {}) {
     gl.uniform3fv(u.tint, light.tint);
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(u.albedo, 0);
-    let last = null, draws = 0, triangles = 0;
+    const bound = [];
+    let last = null, lastMask = -1, draws = 0, triangles = 0;
     function draw(mesh) {
       const { part, surface, vao, type, count } = mesh;
       if (!part.visible) return;
-      if (last !== surface) {
-        const { color, metalness, roughness, index, tex, doubleSided } = surface;
+      const mask = part.texcoords ? surface.mask : 0;
+      if (last !== surface || lastMask !== mask) {
+        const { color, metalness, roughness, index, maps, doubleSided } = surface;
         if (doubleSided) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE);
         gl.uniform4f(u.material, color[0], color[1], color[2], metalness);
         gl.uniform1f(u.roughness, roughness);
         gl.uniform1i(u.kind, index);
-        gl.bindTexture(gl.TEXTURE_2D, tex || gpu.blank);
-        gl.uniform1i(u.mapped, tex ? 1 : 0);
+        gl.uniform1i(u.mapped, mask & 1);
+        if (detailed) {
+          gl.uniform1i(u.mapMask, mask);
+          gl.uniform2f(u.mapFactors, surface.normalScale, surface.occlusionStrength);
+          gl.uniform3fv(u.emissive, surface.emissive);
+        }
+        for (let i=0; i<(detailed ? textureSlots.length : 1); i++) {
+          const tex = maps[i] ?? gpu.blank;
+          if (bound[i] === tex) continue;
+          gl.activeTexture(gl.TEXTURE0+i);
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          bound[i] = tex;
+        }
         last = surface;
+        lastMask = mask;
       }
       gl.uniform3fv(u.offset, part.position);
       gl.uniform1f(u.scale, part.scale);
@@ -133,6 +154,7 @@ export function createStudio(canvas, options = {}) {
     gl.bindVertexArray(null);
     gl.useProgram(gpu.post.handle);
     const post = gpu.post.uniforms;
+    gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, target.color);
     gl.uniform1i(post.art, 0);
     gl.activeTexture(gl.TEXTURE1);
@@ -150,6 +172,21 @@ export function createStudio(canvas, options = {}) {
   canvas.addEventListener('webglcontextlost', lose);
   canvas.addEventListener('webglcontextrestored', restore);
   return {
+    get canvas() { return canvas; },
+    getSettings() {
+      guard();
+      const { target, yaw, pitch, roll, fov, distance } = cam;
+      const { exposure, rotation, tint, background, key, fill, rim, reflection } = light;
+      const { maxPixels, samples, occlusion } = q;
+      return {
+        camera: { target: [...target], yaw, pitch, roll, fov, distance },
+        lighting: { exposure, rotation, tint: [...tint], key, fill, rim, reflection,
+          background: typeof background === 'string' ? background : [...background] },
+        quality: { maxPixels, samples, occlusion },
+        width, height, pixelRatio: ratio
+      };
+    },
+    getScene() { guard(); return snapshot(state); },
     setScene(scene) { active(); replace(validateScene(scene)); },
     setTransform(id, patch) {
       guard();
@@ -162,11 +199,8 @@ export function createStudio(canvas, options = {}) {
       const current = state.materials.get(name);
       if (!current) throw Error('Unknown material: ' + name);
       const next = material({ ...current, ...patch });
-      if ('albedo' in patch) {
-        next.tex = texture(gl, next.albedo);
-        gl.deleteTexture(current.tex);
-      }
-      const reclassify = current.finish !== next.finish;
+      prepare(next, current, patch);
+      const reclassify = current.finish !== next.finish || current.detailed !== next.detailed;
       Object.assign(current, next);
       if (reclassify) arrange();
     },
@@ -182,7 +216,7 @@ export function createStudio(canvas, options = {}) {
       gl.bindVertexArray(null);
       gl.useProgram(null);
       geometry.dispose();
-      for (const mat of state.materials.values()) gl.deleteTexture(mat.tex);
+      for (const mat of state.materials.values()) releaseTextures(gl, mat.maps);
       gpu.dispose();
       geometry = gpu = state = null;
       solid = transparent = [];

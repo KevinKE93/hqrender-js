@@ -32,6 +32,29 @@ uniform float exposure, roughness;
 uniform int kind;
 uniform sampler2D albedo;
 uniform bool mapped;
+#ifdef MATERIAL_MAPS
+uniform sampler2D normalMap, metallicRoughnessMap, occlusionMap, emissiveMap;
+uniform vec2 mapFactors;
+uniform vec3 emissive;
+uniform int mapMask;
+
+// -V is the position in the same lighting basis as N. Recover the UV axes
+// from derivatives and retain the sign of mirrored texture islands.
+vec3 detailNormal(vec3 n) {
+    vec3 map=texture(normalMap,st).rgb*2.-1.;
+    vec2 ux=dFdx(st), uy=dFdy(st);
+    vec3 px=-dFdx(V), py=-dFdy(V);
+    float det=ux.x*uy.y-ux.y*uy.x;
+    vec3 t=px*uy.y-py*ux.y;
+    t-=n*dot(t,n);
+    float hand=dot(cross(n,t),py*ux.x-px*uy.x);
+    if(abs(det)<=1e-6*length(ux)*length(uy) || abs(hand)<1e-28 || dot(t,t)<1e-28) return n;
+    t=normalize(t)*sign(det);
+    vec3 b=cross(n,t)*sign(hand);
+    vec3 perturbed=(map.x*t+map.y*b)*mapFactors.x+map.z*n;
+    return dot(perturbed,perturbed)>1e-12 ? normalize(perturbed) : n;
+}
+#endif
 out vec4 pixel;
 
 float strip(float x,float a,float b,float blur){
@@ -62,18 +85,34 @@ vec3 tone(vec3 x){
 }
 void main(){
     vec3 n=normalize(N),v=normalize(V);
-    if(dot(n,v)<0.) n=-n;
     vec4 c=material;
     if(mapped) c.rgb*=texture(albedo,st).rgb;
     float metal=c.a, rough=roughness;
+    float ao=1.;
+    vec3 emission=vec3(0.);
+#ifdef MATERIAL_MAPS
+    float face=dot(n,v)<0. ? -1. : 1.;
+    if((mapMask & 2)!=0 && mapFactors.x!=0.) n=detailNormal(n);
+    n*=face;
+    if((mapMask & 4)!=0) {
+        vec2 mr=texture(metallicRoughnessMap,st).bg;
+        metal*=mr.x;
+        rough*=mr.y;
+    }
+    if((mapMask & 8)!=0) ao=mix(1.,texture(occlusionMap,st).r,mapFactors.y);
+    emission=emissive;
+    if((mapMask & 16)!=0) emission*=texture(emissiveMap,st).rgb;
+#else
+    if(dot(n,v)<0.) n=-n;
+#endif
     vec2 p=localPos.yz+localPos.x*vec2(.231,.617);
     float fleck=grain(p*35.);
     float ndv=max(0.,dot(v,n)),f=pow(max(1.-ndv,0.),5.);
     vec3 refl=reflect(-v,n);
-    vec3 sky=studio(refl,rough)*intensity.w;
+    vec3 sky=studio(refl,rough)*intensity.w*ao;
     if(kind==4){
         float panel=strip(refl.y*.91+refl.z*.41,-.58,-.22,.20);
-        pixel=vec4(tone((.4+sky)*mix(vec3(.28,.5,.82),c.rgb,.22)*tint*exposure),.028+panel*.055+.55*f);
+        pixel=vec4(tone((.4+sky)*mix(vec3(.28,.5,.82),c.rgb,.22)*tint*exposure+emission*exposure),.028+panel*.055+.55*f);
         return;
     }
     vec3 base=c.rgb;
@@ -96,7 +135,7 @@ void main(){
     vec3 side=normalize(vec3(.76,-.29,.67));
     vec3 rim=normalize(vec3(.25,.83,-.4));
     float front=max(dot(n,key),0.)*intensity.x,back=max(dot(n,side),0.)*intensity.y,edge=max(dot(n,rim),0.)*intensity.z;
-    vec3 diff=base*(.19+1.24*front+1.04*back+.74*edge+.085*n.z);
+    vec3 diff=base*(.19*ao+1.24*front+1.04*back+.74*edge+.085*n.z*ao);
     vec3 F=mix(vec3(.035),base,metal);
     F+=f*(1.-F);
     vec3 spec=F*sky;
@@ -111,7 +150,7 @@ void main(){
     if(kind==7)rgb=base*(.82+sky*.87+highlights);
     if(kind==8)rgb=base*(.43+.84*sky+.65*ndv)+highlights*.27+f*vec3(.8,.27,.36);
     if(kind==11)rgb=base*(.25+.64*sky);
-    vec3 outColor=tone(max(rgb,vec3(0.))*exposure*tint);
+    vec3 outColor=tone(max(rgb,vec3(0.))*exposure*tint+emission*exposure);
     if(kind==5)outColor=mix(outColor,vec3(1.,.985,.962),.29);
     pixel=vec4(outColor,1.);
 }`;

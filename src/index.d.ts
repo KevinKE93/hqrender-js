@@ -9,6 +9,20 @@ export interface Material {
   finish?: Finish;
   /** Opaque base colour texture, decoded as sRGB. v=0 is the source image's first row. */
   albedo?: TexImageSource | null;
+  /** Tangent-space RGB in linear data, with positive Y along increasing V. */
+  normalMap?: TexImageSource | null;
+  /** Scales the tangent-space X and Y components before normalization. Default 1. */
+  normalScale?: number;
+  /** Linear data. G scales roughness and B scales metalness. */
+  metallicRoughnessMap?: TexImageSource | null;
+  /** Linear red channel. Modulates indirect lighting only. */
+  occlusionMap?: TexImageSource | null;
+  /** A value in [0,1]. Default 1. */
+  occlusionStrength?: number;
+  /** Linear RGB emission, black by default. Multiplies emissiveMap. */
+  emissive?: Vec3;
+  /** Emissive colour texture, decoded as sRGB. */
+  emissiveMap?: TexImageSource | null;
   doubleSided?: boolean;
 }
 export interface Transform {
@@ -74,6 +88,18 @@ export interface Stats {
   draws: number;
 }
 export interface Studio {
+  readonly canvas: HTMLCanvasElement;
+  /** Snapshot of the public settings. Width and height are logical CSS pixels. */
+  getSettings(): {
+    camera: Camera;
+    lighting: Lighting;
+    quality: Quality;
+    width: number;
+    height: number;
+    pixelRatio: number;
+  };
+  /** Snapshot of public parameters. Geometry arrays and image sources are shared, read-only references. */
+  getScene(): Scene;
   setScene(scene: Scene): void;
   setMaterial(name: string, patch: Partial<Material>): void;
   setTransform(id: string, patch: Transform): void;

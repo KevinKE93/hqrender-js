@@ -4,7 +4,7 @@ import { strict as assert } from 'node:assert';
 import { createLens } from '../examples/lens.js';
 import { encodeScene, decodeScene } from '../src/codec.js';
 
-for (const file of ['src/index.js','src/codec.js','src/glb.js']) {
+for (const file of ['index','codec','glb','formats','io','decode.worker','capture','export','viewer'].map(n=>'src/'+n+'.js')) {
   const result = await build({ entryPoints:[file], write:false, bundle:true, format:'esm', minify:true });
   const bytes = result.outputFiles[0].contents;
   console.log(file, { minified: bytes.length, gzip: gzipSync(bytes, { level:9 }).length });

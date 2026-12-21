@@ -19,9 +19,14 @@ function validate({ materials, parts }) {
   check(record(materials) && Array.isArray(parts) && parts.length <= 65536, 'invalid scene');
   for (const m of Object.values(materials)) {
     check(record(m) && vector(m.color) && m.color.every(unit), 'invalid material color');
-    check(m.albedo == null, 'externalize albedo textures before encoding');
+    for (const slot of ['albedo','normalMap','metallicRoughnessMap','occlusionMap','emissiveMap']) {
+      check(m[slot] == null, 'externalize ' + slot + ' textures before encoding');
+    }
     check((m.roughness === undefined || unit(m.roughness)) &&
           (m.metalness === undefined || unit(m.metalness)) &&
+          (m.emissive === undefined || (vector(m.emissive) && m.emissive.every(x=>x>=0))) &&
+          (m.normalScale === undefined || Number.isFinite(m.normalScale)) &&
+          (m.occlusionStrength === undefined || unit(m.occlusionStrength)) &&
           (m.doubleSided === undefined || typeof m.doubleSided === 'boolean') &&
           (m.finish === undefined || typeof m.finish === 'string'), 'invalid material');
   }
