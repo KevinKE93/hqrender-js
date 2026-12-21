@@ -147,11 +147,13 @@ void main(){
 #else
     if(dot(n,v)<0.) n=-n;
 #endif
+#ifdef FINISHES
     vec2 p=localPos.yz+localPos.x*vec2(.231,.617);
     // Fade fine procedural marks near the sampling limit. Unfiltered lines
     // and grain would otherwise turn into moving moiré when orbiting.
     float footprint=max(fwidth(p.x),fwidth(p.y));
     float fleck=grain(p*35.)*(1.-smoothstep(.011,.045,footprint));
+#endif
     float ndv=max(0.,dot(v,n)),f=pow(max(1.-ndv,0.),5.);
     vec3 refl=reflect(-v,n);
     float spread=min(.18,.11*length(fwidth(refl)));
@@ -169,6 +171,7 @@ void main(){
         return;
     }
     vec3 base=c.rgb;
+#ifdef FINISHES
     float lines=sin(44.*p.y+sin(4.*p.x))*(1.-smoothstep(.025,.09,fwidth(p.y)));
     if(kind==1){
         float band=cos(p.x*2.73);
@@ -184,6 +187,7 @@ void main(){
     }
     if(kind==3) base*=.89+.14*sin(29.*p.x+sin(23.*p.y))+.14*fleck;
     if(kind==9 || kind==10) base*=.98+.03*lines+.026*fleck;
+#endif
     vec3 key=normalize(vec3(-.88,-.57,.85));
     vec3 side=normalize(vec3(.76,-.29,.67));
     vec3 rim=normalize(vec3(.25,.83,-.4));
@@ -232,7 +236,7 @@ uniform vec2 kernel;
 uniform bool detail;
 out vec4 pixel;
 float distanceAt(vec2 p){
-    float z=texture(depth,p).r;
+    float z=textureLod(depth,p,0.).r;
     return planes.x*planes.y/(planes.y-z*(planes.y-planes.x));
 }
 void main(){
@@ -240,12 +244,14 @@ void main(){
     d.x*=aspect*.92;
     vec3 bg=vec3(.009,.018,.036)+vec3(.151,.208,.256)*exp(-4.55*dot(d,d));
     bg+=vec3(.019,.026,.036)*exp(-26.*pow(abs(uv.y-.38*uv.x-.64),2.));
-    vec4 paint=texture(art,uv);
+    vec4 paint=texelFetch(art,ivec2(gl_FragCoord.xy),0);
     if(backdrop.a>=0.) bg=backdrop.rgb;
     float alpha=backdrop.a==0. ? paint.a : 1.;
     vec3 color=paint.rgb+bg*(alpha-paint.a);
-    if(detail&&paint.a>0. && texture(depth,uv).r<1.){
-        float dist=distanceAt(uv);
+    if(detail&&paint.a>0.){
+        float z=texelFetch(depth,ivec2(gl_FragCoord.xy),0).r;
+        if(z>=1.) { pixel=vec4(clamp(color,0.,alpha),alpha); return; }
+        float dist=planes.x*planes.y/(planes.y-z*(planes.y-planes.x));
         // Opposite samples cancel the slope of a continuous, tilted surface.
         vec2 dp=vec2(1./aspect,1.)*kernel.x/dist;
         float occ=0.;

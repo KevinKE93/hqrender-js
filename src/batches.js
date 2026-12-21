@@ -31,6 +31,35 @@ function outside(part, bounds, cam, kx, nx, ny, eyeSize) {
     Math.abs(v[1]*a+v[4]*b+v[7]*c)*focal > depth+r*ny;
 }
 
+// If the box of all visible sphere centres stays inside the frustum, no
+// sphere can be culled. Reuse the original groups and GPU rows in that case.
+// A partially clipped box falls back to the exact per-part tests above.
+function centerBounds(meshes,localSphere) {
+  let lx=Infinity,ly=Infinity,lz=Infinity,hx=-Infinity,hy=-Infinity,hz=-Infinity;
+  for (const {part} of meshes) {
+    if (!part.visible) continue;
+    const {x,y,z}=localSphere(part);
+    const {matrix:m,position:p,scale:s}=part;
+    const a=(m[0]*x+m[3]*y+m[6]*z)*s+p[0];
+    const b=(m[1]*x+m[4]*y+m[7]*z)*s+p[1];
+    const c=(m[2]*x+m[5]*y+m[8]*z)*s+p[2];
+    lx=Math.min(lx,a); hx=Math.max(hx,a);
+    ly=Math.min(ly,b); hy=Math.max(hy,b);
+    lz=Math.min(lz,c); hz=Math.max(hz,c);
+  }
+  return [lx,hx,ly,hy,lz,hz];
+}
+
+function inside(box,{matrix:v,eye,near,far,focal},kx) {
+  for(let i=0;i<8;i++) {
+    const a=box[i&1]-eye[0], b=box[2+((i>>1)&1)]-eye[1], c=box[4+(i>>2)]-eye[2];
+    const depth=v[2]*a+v[5]*b+v[8]*c;
+    if (!(depth>near && depth<far && Math.abs(v[0]*a+v[3]*b+v[6]*c)*kx<depth &&
+        Math.abs(v[1]*a+v[4]*b+v[7]*c)*focal<depth)) return false;
+  }
+  return true;
+}
+
 function compatible(a,b) {
   const x=a.part, y=b.part;
   return a.surface===b.surface && x.positions===y.positions && x.indices===y.indices &&
@@ -40,7 +69,7 @@ function compatible(a,b) {
 export function createBatches(gl, meshes) {
   const groups = [], result = {groups, culled:0};
   const records = new Map(), bounds = new Map(), enabled = new Set();
-  let buffer, data, first, end;
+  let buffer, data, first, end, cached;
 
   // The opaque list is an ordered subset of the uploaded meshes. Each run
   // starts at its first mesh's stable slot, with no need to rebind pointers
@@ -97,9 +126,18 @@ export function createBatches(gl, meshes) {
     enabled.delete(group);
   }
 
-  function prepare(solid, cam, aspect, quality) {
+  function prepare(solid, cam, aspect, quality, revision) {
     const {culling=true,instancing=true} = quality;
-    const kx=cam.focal/aspect, nx=Math.sqrt(1+kx*kx), ny=Math.sqrt(1+cam.focal*cam.focal);
+    const kx=cam.focal/aspect;
+    if (cached && cached.solid===solid && revision===cached.revision && instancing) {
+      if (!culling) return result;
+      // Defer the scan until a second static frame. Animated parts never pay
+      // to build a box they would invalidate immediately.
+      cached.box ??= centerBounds(solid,localSphere);
+      if (inside(cached.box,cam,kx)) return result;
+    }
+    cached=null;
+    const nx=Math.sqrt(1+kx*kx), ny=Math.sqrt(1+cam.focal*cam.focal);
     const eyeSize=Math.abs(cam.eye[0])+Math.abs(cam.eye[1])+Math.abs(cam.eye[2]);
     let group, count=0;
     result.culled=0;
@@ -138,6 +176,9 @@ export function createBatches(gl, meshes) {
       gl.bufferSubData(gl.ARRAY_BUFFER,first*4,data,first,end-first);
       gl.bindBuffer(gl.ARRAY_BUFFER,null);
     }
+    if (revision!==undefined && result.hasInstances && !result.culled) {
+      cached={solid,revision,box:null};
+    }
     return result;
   }
 
@@ -145,7 +186,7 @@ export function createBatches(gl, meshes) {
     for (const group of enabled) disable(group);
     if (buffer) gl.deleteBuffer(buffer);
     buffer=null;
-    data=null;
+    data=cached=null;
     records.clear();
     bounds.clear();
     groups.length=0;

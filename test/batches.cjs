@@ -94,6 +94,15 @@ async function testBatches(page) {
       batched.studio.setQuality({culling:true});
       both(s=>s.setScene(scene));
       compare('Replacement',4,3,1);
+      both(s=>s.setTransform('tile7',{position:[.44,.12,-.5]}));
+      compare('All centres in view',4,3,0);
+      both(s=>s.setCamera({yaw:3}));
+      compare('Reuse groups after orbit',4,3,0);
+      both(s=>s.setMaterial('a',{finish:'leather'}));
+      compare('Procedural shader variant',4,3,0);
+      both(s=>s.setMaterial('a',{finish:'plain'}));
+      both(s=>s.setTransform('tile7',{position:[25,0,0]}));
+      compare('Invalidate groups and switch shader',4,3,1);
       return {frames,maxError};
     } finally { both(s=>s.dispose()); }
   });

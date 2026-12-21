@@ -27,7 +27,8 @@ export function createStudio(canvas, options = {}) {
   catch (error) { gpu.dispose(); throw error; }
   let geometry = upload(gl, []), disposed = false, lost = false;
   let batches = createBatches(gl,geometry.meshes);
-  let solid = [], transparent = [], detailed = false;
+  let poseRevision=0;
+  let solid = [], transparent = [], detailed = false, finishes = false;
   const guard = () => { if (disposed) throw Error('Renderer disposed'); };
   const active = () => { guard(); if (lost) throw Error('WebGL context lost'); };
   function prepare(mat, previous, patch) {
@@ -37,10 +38,12 @@ export function createStudio(canvas, options = {}) {
   }
   function arrange() {
     shadows?.invalidate();
-    solid = []; transparent = []; detailed = false;
+    solid = []; transparent = []; detailed = false; finishes = false;
     for (const mesh of geometry.meshes) {
       mesh.surface = state.materials.get(mesh.part.material);
       detailed ||= mesh.surface.detailed;
+      // Plain glTF surfaces and glass never need procedural grain or seams.
+      finishes ||= mesh.surface.index !== 0 && mesh.surface.finish !== 'glass';
       (mesh.surface.finish === 'glass' ? transparent : solid).push(mesh);
     }
   }
@@ -91,7 +94,7 @@ export function createStudio(canvas, options = {}) {
     const w = Math.max(1, Math.floor(width * scale)), h = Math.max(1, Math.floor(height * scale));
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
-    const {groups,culled,hasInstances} = batches.prepare(solid,cam,w/h,q);
+    const {groups,culled,hasInstances} = batches.prepare(solid,cam,w/h,q,poseRevision);
     const size = Math.min(q.shadowMapSize,gpu.maxSize);
     if (shadows && shadows.size !== size) { shadows.dispose(); shadows=null; }
     const useShadows = size>0 && light.key>0 && light.shadowStrength>0 && solid.length>0;
@@ -106,7 +109,7 @@ export function createStudio(canvas, options = {}) {
     gl.disable(gl.BLEND);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const program = gpu.surfaceProgram(detailed,!!environment,shadowed,hasInstances);
+    const program = gpu.surfaceProgram(detailed,!!environment,shadowed,hasInstances,finishes);
     gl.useProgram(program.handle);
     const u = program.uniforms;
     const { near, far, eye, focal, matrix } = cam;
@@ -127,18 +130,23 @@ export function createStudio(canvas, options = {}) {
     gl.uniform1i(u.albedo, 0);
     const bound = [];
     let last = null, lastMask = -1, draws = 0, triangles = 0, instancedDraws = 0;
-    let instanced, previousPart;
+    let instanced, previousPart, previousSide = null, previousKind, previousMap;
     function draw(mesh, group) {
       const { part, surface, vao, type, count } = mesh;
       if (!part.visible) return;
       const mask = part.texcoords ? surface.mask : 0;
       if (last !== surface || lastMask !== mask) {
         const { color, metalness, roughness, index, maps, doubleSided } = surface;
-        if (doubleSided) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE);
+        if (previousSide !== doubleSided) {
+          if (doubleSided) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE);
+          previousSide = doubleSided;
+        }
         gl.uniform4f(u.material, color[0], color[1], color[2], metalness);
         gl.uniform1f(u.roughness, roughness);
-        gl.uniform1i(u.kind, index);
-        gl.uniform1i(u.mapped, mask & 1);
+        if (previousKind !== index) gl.uniform1i(u.kind, index);
+        if (previousMap !== (mask & 1)) gl.uniform1i(u.mapped, mask & 1);
+        previousKind = index;
+        previousMap = mask & 1;
         if (detailed) {
           gl.uniform1i(u.mapMask, mask);
           gl.uniform2f(u.mapFactors, surface.normalScale, surface.occlusionStrength);
@@ -192,7 +200,10 @@ export function createStudio(canvas, options = {}) {
     }
     if (target.samples) {
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, target.fb);
-      gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+      // Only the contact shading pass samples depth. Resolving MSAA depth can
+      // require a separate full-screen GPU pass on some WebGL backends.
+      const bits = gl.COLOR_BUFFER_BIT | (q.occlusion ? gl.DEPTH_BUFFER_BIT : 0);
+      gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, bits, gl.NEAREST);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.disable(gl.DEPTH_TEST);
@@ -240,6 +251,7 @@ export function createStudio(canvas, options = {}) {
       const part = state.parts.get(id);
       if (!part) throw Error('Unknown part: ' + id);
       transform(part, patch);
+      poseRevision++;
       shadows?.invalidate();
     },
     setMaterial(name, patch) {

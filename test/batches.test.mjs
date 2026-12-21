@@ -171,3 +171,37 @@ test('recover after an instance buffer allocation failure',() => {
   assert.equal(gl.data[0],1);
   batches.dispose();
 });
+
+test('reuse fully visible instance rows until pose, group or frustum changes',()=>{
+  const list=meshes(32), gl=mockGL(), groups=createBatches(gl,list);
+  let revision=1, reads=0;
+  const base=list[1].part.matrix;
+  Object.defineProperty(list[1].part,'matrix',{get(){reads++;return base;}});
+  const run=(opts={},aspect=1,solid=list)=>{
+    const {groups:draws,culled}=groups.prepare(solid,front,aspect,opts,revision);
+    draws.forEach(g=>g.bind());
+    return [culled,draws.length,draws[0]?.count];
+  };
+  transform(list[2].part,{position:[2,0,0]});
+  assert.deepEqual(run(),[0,1,32]);
+  assert.deepEqual(run({},1),[0,1,32]);
+  const first=reads;
+  assert.ok(first>0);
+  assert.deepEqual(run({},.9),[0,1,32]);
+  assert.equal(first,reads);
+  assert.deepEqual(run({},.1),[1,1,31]);
+  assert.deepEqual(run(),[0,1,32]);
+  assert.deepEqual(run({instancing:false}),[0,32,1]);
+  assert.deepEqual(run(),[0,1,32]);
+  transform(list[0].part,{position:[6,0,0]});
+  revision++;
+  assert.deepEqual(run(),[1,1,31]);
+  assert.deepEqual(run({culling:false}),[0,1,32]);
+  assert.deepEqual(run(),[1,1,31]);
+  assert.deepEqual(run({},1,list.slice(1)),[0,1,31]);
+  assert.deepEqual(run({},1,list.slice(3)),[0,1,29]);
+  transform(list[2].part,{visible:false});
+  revision++;
+  assert.deepEqual(run(),[1,1,30]);
+  groups.dispose();
+});
