@@ -129,10 +129,12 @@ export function uploadTextures(gl, mat, previous, patch) {
   return maps;
 }
 
-export function pipeline(gl) {
-  const main = program(gl, vertex, surface);
+export function pipeline(gl, cook = false, ggx = false) {
+  const flags = (cook ? '#define COOK_TORRANCE\n' : '') + (ggx ? '#define GGX_IBL\n' : '');
+  const fragment = flags ? surface.replace('\n','\n'+flags) : surface;
+  const main = program(gl, vertex, fragment);
   const variants = new Map([[0, main]]);
-  let post;
+  let post, reflected;
   try { post = program(gl, quad, composite); }
   catch (error) { gl.deleteProgram(main.handle); throw error; }
   const possible = format => [...gl.getInternalformatParameter(gl.RENDERBUFFER, format, gl.SAMPLES)];
@@ -181,7 +183,18 @@ export function pipeline(gl) {
     try {
       const single = allocate(false);
       const output = samples ? allocate(true).fb : single.fb;
-      target = { ...single, output, w, h, samples, dispose: owned.dispose };
+      let copy;
+      function opaqueSnapshot(){
+        // Reuse the resolve target under MSAA. Single-sample drawing requires
+        // a distinct target to avoid sampling an attached texture.
+        const dst=samples ? single : (copy ??= allocate(false));
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER,output);
+        gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,dst.fb);
+        gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);
+        gl.bindFramebuffer(gl.FRAMEBUFFER,output);
+        return dst;
+      }
+      target = { ...single, output, w, h, samples, opaqueSnapshot, dispose: owned.dispose };
       return target;
     } catch (error) {
       owned.dispose();
@@ -189,21 +202,33 @@ export function pipeline(gl) {
     }
   }
   // Compile optional paths only on demand. Simple scenes avoid the extra samplers.
-  function surfaceProgram(maps, environment, shadows, instances, finishes, custom) {
-    const mask = Number(maps) + 2*Number(environment) + 4*Number(shadows) + 8*Number(instances) + 16*Number(finishes) + 32*Number(custom);
+  function surfaceProgram(maps, environment, shadows, instances, finishes, custom, lens, coat, local, filmic) {
+    const mask = Number(maps) + 2*Number(environment) + 4*Number(shadows) + 8*Number(instances) + 16*Number(finishes) + 32*Number(custom)
+      + 64*Number(lens) + 128*Number(coat) + 256*Number(local) + 512*Number(filmic);
     if (variants.has(mask)) return variants.get(mask);
     const define = '\n' + (custom ? '#define RESPONSE\n' : '') + (finishes ? '#define FINISHES\n' : '') + (instances ? '#define INSTANCING\n' : '') + (maps ? '#define MATERIAL_MAPS\n' : '') +
       (environment ? '#define ENVIRONMENT\n' : '') + (shadows ? '#define SHADOWS\n' : '');
-    const next = program(gl, vertex.replace('\n', define), surface.replace('\n', define));
+    const extra = (lens ? '#define LENS\n' : '') + (coat ? '#define CLEARCOAT\n' : '') +
+      (local ? '#define LOCAL_SHADOW\n' : '') + (filmic ? '#define FILMIC\n' : '');
+    const next = program(gl, vertex.replace('\n', define), fragment.replace('\n', define+extra));
     gl.useProgram(next.handle);
     const u = next.uniforms;
+    if (lens) {
+      gl.uniform1i(u.opaqueColor,7);
+      gl.uniform1i(u.opaqueDepth,8);
+    }
     if (maps) textureSlots.forEach((slot,i) => gl.uniform1i(u[slot], i));
     if (environment) gl.uniform1i(u.environmentMap, 5);
     if (shadows) gl.uniform1i(u.shadowMap, 6);
     variants.set(mask,next);
     return next;
   }
-  return { surfaceProgram, post, maxSize, resize, blank, dispose() {
+  function compositeProgram(reflect) {
+    if (!reflect) return post;
+    return reflected ??= program(gl, quad, composite.replace('\n','\n#define GROUND\n'));
+  }
+  return { surfaceProgram, compositeProgram, maxSize, resize, blank, dispose() {
+    if (reflected) gl.deleteProgram(reflected.handle);
     target?.dispose();
     gl.deleteTexture(blank);
     for (const p of variants.values()) gl.deleteProgram(p.handle);

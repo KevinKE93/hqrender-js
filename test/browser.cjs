@@ -7,6 +7,7 @@ const { testShadows } = require('./shadows.cjs');
 const { testViewer } = require('./viewer.cjs');
 const { testWorker } = require('./worker.cjs');
 const { testResponse } = require('./response.cjs');
+const { testPBR } = require('./pbr.cjs');
 const { testMaterials } = require('./materials.cjs');
 const { testImport, testHosts, testLighting } = require('./pages.cjs');
 const assert = require('node:assert/strict');
@@ -164,7 +165,7 @@ async function main() {
       return { ...actual, restored:!!ext, frameIntervalMedianMs:periods[29], frameIntervalP95Ms:periods[56] };
     });
     console.log('SDK checks passed.', result);
-    for (const run of [testWorker,testMaterials,testResponse,testViewer,testBatches,testEnvironment,testShadows]) {
+    for (const run of [testWorker,testMaterials,testResponse,testViewer,testBatches,testEnvironment,testShadows,testPBR]) {
       await page.goto('about:blank');
       await run(page);
     }

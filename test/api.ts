@@ -12,6 +12,9 @@ async function viewer(canvas: HTMLCanvasElement, source: ModelSource, signal: Ab
   const config: ViewerOptions = {
     controls: { wheel: false, rotateSpeed: .5 }, worker: true,
     instancing: true, culling: true, shadowMapSize: 1024,
+    shading: 'cook-torrance', ibl: 'ggx',
+    lighting: { toneMapping:'filmic', reflectionCompression:.4,
+      shadowFocus:{center:[0,1,0],radius:9}, groundReflection:{planeY:0} },
     interactionQuality:{maxPixels:1_000_000, samples:0, occlusion:false, settleMs:150}
   };
   const view = createViewer(canvas, config);
@@ -23,6 +26,14 @@ async function viewer(canvas: HTMLCanvasElement, source: ModelSource, signal: Ab
       metallicRoughnessMap: null, occlusionMap: null, emissiveMap: null
     });
     view.setLighting({ ambient: .7, diffuse: .9, reflection: 1.2, specular: 1 });
+    view.setMaterial('paint', { clearcoat:.68, clearcoatRoughness:.17 });
+    view.setMaterial('lens', { finish:'glass', refraction:{backZ:0,ior:1.52,
+      transmission:.98,thicknessScale:1,reflection:1,dispersion:.03} });
+    view.setLighting({ groundReflection:null, shadowFocus:null });
+    // @ts-expect-error A lens requires the rear plane in local coordinates.
+    view.setMaterial('lens', {refraction:{ior:1.5}});
+    // @ts-expect-error The shading model is fixed at creation time.
+    view.setLighting({shading:'classic'});
     view.fit({ yaw: 30 });
     const before = view.studio.getSettings();
     const rgba: ImageData = view.pixels({ width: 256 });

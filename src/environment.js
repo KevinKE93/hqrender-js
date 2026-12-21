@@ -1,3 +1,5 @@
+import { createGGXFilter } from './ggx.js';
+
 // The studio lighting basis points along (-Z, X, Y) at zero rotation.
 export const environmentShader = `
 uniform highp sampler2D environmentMap;
@@ -6,7 +8,12 @@ vec3 sampleEnvironment(vec3 r, float rough) {
     vec2 uv = vec2(.5+yaw*.15915494,acos(clamp(r.z,-1.,1.))*.31830989);
     float width = float(textureSize(environmentMap,0).x);
     float last = max(1.,floor(log2(width))-3.);
+#ifdef GGX_IBL
+    last = max(last,min(2.,floor(log2(width))));
+    float lod = rough<0. ? last : clamp(rough,0.,1.)*(last-1.);
+#else
     float lod = log2(1.+rough*rough*(exp2(last)-1.));
+#endif
     return textureLod(environmentMap,uv,lod).rgb;
 }`;
 
@@ -80,7 +87,7 @@ function irradiance(src,w,h) {
   return rgb;
 }
 
-export function uploadEnvironment(gl,map) {
+export function uploadEnvironment(gl,map,ggx=false) {
   let {width:w,height:h,data}=map;
   if (!Number.isInteger(h) || h<1 || w!==2*h || w>4096 || w>gl.getParameter(gl.MAX_TEXTURE_SIZE))
     throw RangeError('Invalid environment dimensions. Supply a 2:1 panorama up to 4096 by 2048.');
@@ -104,7 +111,9 @@ export function uploadEnvironment(gl,map) {
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     // WebGL 2 filters RGB16F, but generateMipmap needs a renderable format.
-    const last=Math.max(1,Math.floor(Math.log2(w))-3);
+    const depth=Math.floor(Math.log2(w));
+    const last=Math.max(ggx ? Math.min(2,depth) : 1,depth-3);
+    const filter=ggx ? createGGXFilter(data,w,h) : null;
     gl.texStorage2D(gl.TEXTURE_2D,last+1,gl.RGB16F,w,h);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,last);
     for (let mip=0; mip<=last; mip++) {
@@ -112,8 +121,10 @@ export function uploadEnvironment(gl,map) {
       const error=gl.getError();
       if (error!==gl.NO_ERROR) throw Error('Environment upload failed (WebGL '+error+')');
       if (mip===last) break;
-      data=mip+1===last ? irradiance(data,w,h) : downsample(data,w,h);
+      if (!ggx) data=mip+1===last ? irradiance(data,w,h) : downsample(data,w,h);
       w>>=1; h=Math.max(1,h>>1);
+      // At roughness one GGX reduces to the diffuse cosine kernel.
+      if (ggx) data=filter(w,h,mip+1===last ? 1 : (mip+1)/(last-1));
     }
     return tex;
   } catch (error) {

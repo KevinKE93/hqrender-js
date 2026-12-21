@@ -2,6 +2,7 @@ const rad = Math.PI / 180;
 const finishes = ['plain', 'stripe', 'leather', 'frost', 'glass', 'enamel', 'ink',
   'polished', 'gem', 'brushed', 'satin', 'engraved'];
 export const textureSlots = ['albedo', 'normalMap', 'metallicRoughnessMap', 'occlusionMap', 'emissiveMap'];
+export const defaultClearcoatRoughness = .15;
 
 export function number(value, label, min = -Infinity, max = Infinity) {
   if (!Number.isFinite(value) || value < min || value > max) throw RangeError('Invalid ' + label);
@@ -43,6 +44,20 @@ function multipliers({ reflection = 1, diffuse = 1, specular = 1 }) {
     specular: number(specular, 'specular', 0) };
 }
 
+export function normalizeRefraction(value) {
+  if (value == null) return null;
+  if (typeof value !== 'object' || Array.isArray(value)) throw TypeError('Invalid refraction');
+  const { backZ, ior = 1.52, thicknessScale = 1, transmission = .98, reflection = 1, dispersion = 0 } = value;
+  return {
+    backZ: number(backZ, 'refraction.backZ'),
+    ior: number(ior, 'refraction.ior', 1, 3),
+    thicknessScale: number(thicknessScale, 'refraction.thicknessScale', 0, 10),
+    transmission: number(transmission, 'refraction.transmission', 0, 1),
+    reflection: number(reflection, 'refraction.reflection', 0, 4),
+    dispersion: number(dispersion, 'refraction.dispersion', 0, .2)
+  };
+}
+
 export function material(m) {
   const index = finishes.indexOf(m.finish ?? 'plain');
   if (index === -1) throw Error('Unknown finish ' + m.finish);
@@ -50,10 +65,14 @@ export function material(m) {
   const color = triple(m.color, 'color', 0, 1);
   const metalness = number(m.metalness ?? 0, 'metalness', 0, 1);
   const roughness = number(m.roughness ?? 0.35, 'roughness', 0, 1);
+  const { clearcoat = 0, clearcoatRoughness = defaultClearcoatRoughness } = m;
+  number(clearcoat, 'clearcoat', 0, 1);
+  number(clearcoatRoughness, 'clearcoatRoughness', 0, 1);
   const normalScale = number(m.normalScale ?? 1, 'normalScale');
   const occlusionStrength = number(m.occlusionStrength ?? 1, 'occlusionStrength', 0, 1);
   const emissive = triple(m.emissive ?? [0,0,0], 'emissive', 0);
-  return { ...m, ...multipliers(m), color, index, metalness, roughness, normalScale, occlusionStrength, emissive };
+  return { ...m, ...multipliers(m), color, index, metalness, roughness, normalScale, occlusionStrength, emissive,
+    clearcoat, clearcoatRoughness, refraction: normalizeRefraction(m.refraction) };
 }
 
 export function lighting(opts) {
@@ -65,8 +84,21 @@ export function lighting(opts) {
     : opts.background === 'transparent' ? [0, 0, 0, 0]
     : [...triple(opts.background, 'background', 0, 1), 1];
   const controls = multipliers(opts);
-  const { ambient = 1 } = opts;
-  return { ...opts, ...controls, ambient: number(ambient, 'ambient', 0),
+  const { ambient = 1, reflectionCompression = 0, toneMapping = 'classic', shadowFocus: focus } = opts;
+  if (toneMapping !== 'classic' && toneMapping !== 'filmic') throw RangeError('Invalid toneMapping');
+  const shadowFocus = focus == null ? null : {
+    center: triple(focus.center, 'shadowFocus.center'),
+    radius: number(focus.radius, 'shadowFocus.radius', Number.MIN_VALUE)
+  };
+  const ground = opts.groundReflection;
+  const { strength = .4, maxDistance = 20 } = ground ?? {};
+  const groundReflection = ground == null ? null : {
+    planeY: number(ground.planeY, 'groundReflection.planeY'),
+    strength: number(strength, 'groundReflection.strength', 0, 1),
+    maxDistance: number(maxDistance, 'groundReflection.maxDistance', Number.MIN_VALUE)
+  };
+  return { ...opts, ...controls, toneMapping, shadowFocus, groundReflection, ambient: number(ambient, 'ambient', 0),
+    reflectionCompression: number(reflectionCompression, 'reflectionCompression', 0, 1),
     backdrop, exposure: number(opts.exposure, 'exposure', 0),
     background: typeof opts.background === 'string' ? opts.background : backdrop.slice(0,3),
     tint: triple(opts.tint, 'tint', 0),
@@ -149,6 +181,11 @@ function snapshotMaterial(m) {
   const copy = { color: [...m.color], metalness, roughness, finish: finishes[m.index],
     doubleSided: m.doubleSided ?? false, normalScale, occlusionStrength, emissive: [...m.emissive],
     reflection, diffuse, specular };
+  if (m.clearcoat || m.clearcoatRoughness !== defaultClearcoatRoughness) {
+    copy.clearcoat = m.clearcoat;
+    copy.clearcoatRoughness = m.clearcoatRoughness;
+  }
+  if (m.refraction) copy.refraction = { ...m.refraction };
   for (const slot of textureSlots) if (m[slot] !== undefined) copy[slot] = m[slot];
   return copy;
 }

@@ -1,3 +1,5 @@
+import { defaultClearcoatRoughness, normalizeRefraction, textureSlots } from './state.js';
+
 // SGL 1: "SGL", version byte, uint32 LE payload size, gzip payload.
 // The payload starts with uint32 LE JSON byte length, UTF-8 metadata, then
 // one binary block per attribute in metadata order. There is no padding.
@@ -20,11 +22,17 @@ function validate({ materials, parts }) {
   check(record(materials) && Array.isArray(parts) && parts.length <= 65536, 'invalid scene');
   for (const m of Object.values(materials)) {
     check(record(m) && vector(m.color) && m.color.every(unit), 'invalid material color');
-    for (const slot of ['albedo','normalMap','metallicRoughnessMap','occlusionMap','emissiveMap']) {
+    for (const slot of textureSlots) {
       check(m[slot] == null, 'externalize ' + slot + ' textures before encoding');
     }
     for (const k of multipliers)
       check(m[k] === undefined || (Number.isFinite(m[k]) && m[k] >= 0), 'invalid material ' + k);
+    for (const k of ['clearcoat', 'clearcoatRoughness'])
+      check(m[k] === undefined || unit(m[k]), 'invalid material ' + k);
+    if (m.refraction != null) {
+      try { normalizeRefraction(m.refraction); }
+      catch (error) { throw Error('SGL: ' + error.message); }
+    }
     check((m.roughness === undefined || unit(m.roughness)) &&
           (m.metalness === undefined || unit(m.metalness)) &&
           (m.emissive === undefined || (vector(m.emissive) && m.emissive.every(x=>x>=0))) &&
@@ -214,10 +222,13 @@ export async function encodeScene(scene) {
     at += size;
   });
   verifyParts(parts, blocks);
-  // Preserve SGL 1 metadata for scenes using the default light response.
+  // Preserve SGL 1 metadata for materials using the default light response and finish.
   const materials = Object.fromEntries(Object.entries(scene.materials).map(([name, source]) => {
     const m = { ...source };
     for (const key of multipliers) if (m[key] === 1) delete m[key];
+    if (m.clearcoat === 0) delete m.clearcoat;
+    if (m.clearcoatRoughness === defaultClearcoatRoughness) delete m.clearcoatRoughness;
+    if (m.refraction == null) delete m.refraction;
     return [name, m];
   }));
   const metadata = new TextEncoder().encode(JSON.stringify({ materials, parts, blocks }));

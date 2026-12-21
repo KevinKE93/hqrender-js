@@ -1,3 +1,6 @@
+import { groundShader } from './ground.js';
+import { physicalShader } from './pbr.js';
+import { refractionShader } from './refraction.js';
 import { environmentShader } from './environment.js';
 
 export const vertex = `#version 300 es
@@ -69,13 +72,21 @@ uniform highp sampler2DShadow shadowMap;
 uniform vec2 shadowParams;
 float keyVisibility(float cosine){
     vec3 p=lightPosition;
+#ifdef LOCAL_SHADOW
+    vec3 dist=abs(p-.5);
+    float edge=max(max(dist.x,dist.y),dist.z);
+    if(edge>=.5) return 1.;
+    float strength=shadowParams.y*(1.-smoothstep(.39,.5,edge));
+#else
+    float strength=shadowParams.y;
+#endif
     p.z-=shadowParams.x*(.12+.55*(1.-cosine));
     // Each lookup averages four depth comparisons. Rotate the four taps
     // about the centre to avoid axis-aligned edges at low map resolutions.
     vec3 d=shadowParams.x*vec3(.81,.31,0.);
     float lit=texture(shadowMap,p+vec3(d.x,d.y,0.))+texture(shadowMap,p-vec3(d.x,d.y,0.))
              +texture(shadowMap,p+vec3(d.y,-d.x,0.))+texture(shadowMap,p-vec3(d.y,-d.x,0.));
-    return mix(1.,.25*lit,shadowParams.y);
+    return mix(1.,.25*lit,strength);
 }
 #endif
 #ifdef MATERIAL_MAPS
@@ -127,8 +138,19 @@ vec3 studio(vec3 r,float rough){
     return mix(light,vec3(.67,.70,.73),min(1.,rough*rough*2.8));
 }
 vec3 tone(vec3 x){
+#ifdef FILMIC
+    // Gently mix highlights towards neutral as the brightest channel rolls off.
+    float peak=max(x.r,max(x.g,x.b));
+    float y=dot(x,vec3(.2126,.7152,.0722));
+    x=mix(x,vec3(y),.12*smoothstep(.32,2.1,peak));
+    x=clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.);
+    return mix(x*12.92,1.055*pow(x,vec3(1./2.4))-.055,step(vec3(.0031308),x));
+#else
     return pow(clamp(x*(2.25*x+.04)/(x*(2.12*x+.68)+.13),0.,1.),vec3(.45455));
+#endif
 }
+${physicalShader}
+${refractionShader}
 void main(){
     vec3 n=normalize(N),v=normalize(V);
     vec4 c=material;
@@ -164,7 +186,11 @@ void main(){
     float blur=min(1.,rough+spread);
 #ifdef ENVIRONMENT
     vec3 sky=sampleEnvironment(refl,blur)*environmentIntensity*intensity.w*ao;
+#ifdef GGX_IBL
+    vec3 ambient=sampleEnvironment(n,-1.)*environmentIntensity*ao;
+#else
     vec3 ambient=.30*sampleEnvironment(n,1.)*environmentIntensity*ao;
+#endif
 #else
     vec3 sky=studio(refl,blur)*intensity.w*ao;
     vec3 ambient=vec3((.19+.085*n.z)*ao);
@@ -174,6 +200,12 @@ void main(){
     ambient*=response.x;
 #endif
     if(kind==4){
+#ifdef LENS
+        if(lens.x>1. && lens.z>0. && -localPos.x>lens.y && dot(n,lights*orientation[2])>.01){
+            pixel=shadeLens(n,sky,ndv);
+            return;
+        }
+#endif
         float panel=strip(refl.y*.91+refl.z*.41,-.58,-.22,.20);
         pixel=vec4(tone((.4+sky)*mix(vec3(.28,.5,.82),c.rgb,.22)*tint*exposure+emission*exposure),.028+panel*.055+.55*f);
         return;
@@ -203,11 +235,62 @@ void main(){
 #ifdef SHADOWS
     mainLight*=keyVisibility(clamp(dot(n,key),0.,1.));
 #endif
+#ifdef COOK_TORRANCE
+#ifdef FINISHES
+    // Keep deliberately stylised finishes on their established lighting path.
+    if(kind==0 || kind==1 || kind==3 || kind==9 || kind==10){
+#endif
+        float r=clamp(rough,.045,1.);
+        float nv=min(ndv,1.);
+        vec3 shape=lobe(r,nv);
+        vec3 f0=mix(vec3(.04),base,metal);
+        vec3 albedo=base*((1.-metal)*DIFF_GAIN);
+#ifdef CLEARCOAT
+        float cr=max(.045,coat.y);
+        vec3 top=lobe(cr,nv);
+#define TOP_LAYER ,top
+#else
+#define TOP_LAYER
+#endif
+        vec3 direct=illuminate(n,v,key,1.24*mainLight,albedo,f0,shape TOP_LAYER)
+                   +illuminate(n,v,side,1.04*intensity.y,albedo,f0,shape TOP_LAYER)
+                   +illuminate(n,v,rim,.74*intensity.z,albedo,f0,shape TOP_LAYER);
+#if defined(GGX_IBL) && defined(ENVIRONMENT)
+        vec3 indirect=albedo*ambient*(1.-f0)+rollOffReflection(envBRDF(f0,r,nv)*sky);
+#else
+        vec3 indirect=albedo*ambient+(f0+f*(1.-f0))*sky;
+#endif
+#ifdef CLEARCOAT
+        if(coat.x>0.){
+            float topBlur=min(1.,cr+spread);
+#ifdef ENVIRONMENT
+            vec3 shine=sampleEnvironment(refl,topBlur)*environmentIntensity;
+#else
+            vec3 shine=studio(refl,topBlur);
+#endif
+            shine*=intensity.w*ao*REF_GAIN;
+#if defined(GGX_IBL) && defined(ENVIRONMENT)
+            shine=rollOffReflection(shine);
+#endif
+            indirect=mix(indirect,shine,coat.x*(.04+.96*f));
+        }
+#endif
+        pixel=vec4(tone(max(direct+indirect,vec3(0.))*exposure*tint+emission*exposure),1.);
+        return;
+#ifdef FINISHES
+    }
+#endif
+#endif
+#if !defined(COOK_TORRANCE) || defined(FINISHES)
     float front=max(dot(n,key),0.)*mainLight,back=max(dot(n,side),0.)*intensity.y,edge=max(dot(n,rim),0.)*intensity.z;
     vec3 diff=base*(ambient+1.24*front+1.04*back+.74*edge);
     vec3 F=mix(vec3(.035),base,metal);
     F+=f*(1.-F);
+#if defined(GGX_IBL) && defined(ENVIRONMENT)
+    vec3 spec=rollOffReflection(envBRDF(mix(vec3(.04),base,metal),rough,ndv)*sky);
+#else
     vec3 spec=F*sky;
+#endif
     float power=mix(360.,28.,rough);
     float highlights=2.7*mainLight*pow(max(dot(n,normalize(key+v)),0.),power)
                     +1.9*intensity.y*pow(max(dot(n,normalize(side+v)),0.),power)
@@ -234,6 +317,7 @@ void main(){
     if(kind==5)outColor=mix(outColor,vec3(1.,.985,.962),.29);
 #endif
     pixel=vec4(outColor,1.);
+#endif
 }`;
 
 export const quad = `#version 300 es
@@ -259,6 +343,9 @@ float distanceAt(vec2 p){
     float z=textureLod(depth,p,0.).r;
     return planes.x*planes.y/(planes.y-z*(planes.y-planes.x));
 }
+#ifdef GROUND
+${groundShader}
+#endif
 void main(){
     vec2 d=uv-vec2(.47,.59);
     d.x*=aspect*.92;
@@ -286,5 +373,8 @@ void main(){
         }
         color*=1.-occ*.065;
     }
+#ifdef GROUND
+    if(paint.a>.99) color=groundColor(color);
+#endif
     pixel=vec4(clamp(color,0.,alpha),alpha);
 }`;

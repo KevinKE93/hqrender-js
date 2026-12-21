@@ -9,7 +9,7 @@ export function sphere({positions}) {
     hx=Math.max(hx,x); hy=Math.max(hy,y); hz=Math.max(hz,z);
   }
   const x=(lx+hx)*.5, y=(ly+hy)*.5, z=(lz+hz)*.5;
-  return {x,y,z, radius:Math.hypot(hx-x,hy-y,hz-z), offset:Math.abs(x)+Math.abs(y)+Math.abs(z)};
+  return {x,y,z, hx:hx-x, hy:hy-y, hz:hz-z, radius:Math.hypot(hx-x,hy-y,hz-z), offset:Math.abs(x)+Math.abs(y)+Math.abs(z)};
 }
 
 function outside(part, bounds, cam, kx, nx, ny, eyeSize) {

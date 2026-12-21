@@ -142,6 +142,15 @@ test('guards against malformed metadata, malicious dimensions and out-of-range s
   }
 });
 
+test('rejects invalid clearcoat and lens values in incoming SGL metadata', async () => {
+  const bytes = await encodeScene(fixture());
+  for (const patch of [{ clearcoat: 2 }, { clearcoatRoughness: -1 }, { refraction: [] },
+    { refraction: { ior: 1.6 } }, { refraction: { backZ: 0, dispersion: .21 } }]) {
+    const bad = repack(bytes, m => Object.assign(m.materials['钛合金'], patch));
+    await assert.rejects(decodeScene(bad), /SGL:.*(clearcoat|refraction)/);
+  }
+});
+
 test('rejects truncated input, unsupported versions and invalid decompression budgets', async () => {
   const bytes = await encodeScene(fixture());
   await assert.rejects(decodeScene('SGL'), /Uint8Array/);

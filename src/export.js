@@ -1,4 +1,4 @@
-import { validateScene, textureSlots } from './state.js';
+import { defaultClearcoatRoughness, validateScene, textureSlots } from './state.js';
 
 const aligned = n => Math.ceil(n/4)*4;
 
@@ -107,6 +107,9 @@ export async function encodeGLB(scene, { includeHidden=false, textures='embed', 
     const mat = {name, pbrMetallicRoughness:pbr, doubleSided:!!m.doubleSided};
     if (glass) mat.alphaMode = 'BLEND';
     if (m.index) warnings.add('Procedural finishes and glass use approximate standard materials.');
+    if (m.refraction) warnings.add('GLB omits screen-space refraction and dispersion settings.');
+    if (m.clearcoat || m.clearcoatRoughness !== defaultClearcoatRoughness)
+      warnings.add('GLB omits clearcoat and clearcoatRoughness.');
     if (m.reflection !== 1 || m.diffuse !== 1 || m.specular !== 1)
       warnings.add('GLB omits per-material reflection, diffuse and specular multipliers.');
     if (m.emissive.some(x => x>1)) warnings.add('Emission above 1 was clamped to the glTF core range.');

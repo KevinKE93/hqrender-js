@@ -16,14 +16,26 @@ void main(){}`;
 const normalize = a => a.map(v=>v/Math.hypot(...a));
 const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 
-// Form an orthographic camera facing away from the key light. Fit the whole
-// scene in light space so that offscreen parts can still cast shadows.
-export function lightProjection(meshes, sphere, lights) {
+// Form an orthographic camera facing away from the key light.
+export function lightProjection(meshes, sphere, lights, shadowFocus, size) {
   // Keep this direction aligned with the key in shaders.js.
   const z = normalize([.88,.57,-.85]);
   const x = normalize([-z[1],z[0],0]);
   const y = [-z[2]*x[1], z[2]*x[0], z[0]*x[1]-z[1]*x[0]];
   const axes = [x,y,z].map(axis => [0,3,6].map(i => dot(axis,lights.slice(i,i+3))));
+  if (shadowFocus) {
+    const {center,radius}=shadowFocus;
+    const matrix=new Float32Array(16);
+    // Keep the scale fixed as casters enter/leave. Quantize the translation
+    // in light space so a moving focus never shifts the shadow texel grid.
+    for (let i=0;i<3;i++) {
+      for (let j=0;j<3;j++) matrix[4*j+i]=axes[i][j]/radius;
+      matrix[12+i]=-Math.round(dot(center,axes[i])*size/(2*radius))*2/size;
+    }
+    matrix[15]=1;
+    return matrix;
+  }
+  // Without a focus, fit the entire scene, including offscreen casters.
   const lo = [Infinity,Infinity,Infinity], hi = [-Infinity,-Infinity,-Infinity];
   for (const {part} of meshes) {
     if (!part.visible) continue;
@@ -45,6 +57,37 @@ export function lightProjection(meshes, sphere, lights) {
   }
   matrix[15]=1;
   return matrix;
+}
+
+function inFocus(part,b,m,{center,radius},size) {
+  const {matrix:r,position:p,scale:s}=part;
+  const x=(r[0]*b.x+r[3]*b.y+r[6]*b.z)*s+p[0];
+  const y=(r[1]*b.x+r[4]*b.y+r[7]*b.z)*s+p[1];
+  const z=(r[2]*b.x+r[5]*b.y+r[8]*b.z)*s+p[2];
+  // Retain grazing boxes even when large local offsets cancel translations.
+  const magnitude=Math.abs(p[0])+Math.abs(p[1])+Math.abs(p[2])+s*(b.offset+b.radius);
+  const limit=1+2e-6*(magnitude/radius+Math.abs(m[12])+Math.abs(m[13])+Math.abs(m[14]));
+  for (let i=0;i<3;i++) {
+    const a=m[i], c=m[i+4], d=m[i+8];
+    const gap=Math.abs(a*x+c*y+d*z+m[12+i])-limit;
+    if (gap<=0) continue;
+    if (gap>b.radius*s/radius) return false;
+    // A wide backdrop may have a sphere covering the whole scene. Test
+    // the rotated local box against the same planes the GPU will clip to.
+    const reach=b.hx*Math.abs(a*r[0]+c*r[1]+d*r[2])+
+      b.hy*Math.abs(a*r[3]+c*r[4]+d*r[5])+b.hz*Math.abs(a*r[6]+c*r[7]+d*r[8]);
+    if (gap>reach*s) return false;
+  }
+  // Large flat boxes can overlap all three projected intervals and still
+  // miss the focus. Test its enclosing sphere (including the snap) locally.
+  if (s*b.radius>radius) {
+    const a=x-center[0], c=y-center[1], d=z-center[2];
+    const extent=Math.sqrt(3)*radius*(limit+1/size);
+    if (Math.abs(a*r[0]+c*r[1]+d*r[2])>extent+s*b.hx ||
+        Math.abs(a*r[3]+c*r[4]+d*r[5])>extent+s*b.hy ||
+        Math.abs(a*r[6]+c*r[7]+d*r[8])>extent+s*b.hz) return false;
+  }
+  return true;
 }
 
 export function createShadows(gl, size) {
@@ -81,9 +124,9 @@ export function createShadows(gl, size) {
     gl.activeTexture(gl.TEXTURE0);
   }
 
-  function update(meshes,sphere,lights) {
+  function update(meshes,sphere,lights,shadowFocus) {
     if (!dirty) return 0;
-    matrix=lightProjection(meshes,sphere,lights);
+    matrix=lightProjection(meshes,sphere,lights,shadowFocus,size);
     if (!matrix) { dirty=false; return 0; }
     gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
     gl.viewport(0,0,size,size);
@@ -99,7 +142,7 @@ export function createShadows(gl, size) {
     let draws=0;
     try {
       for (const {part,vao,type,count} of meshes) {
-        if (!part.visible) continue;
+        if (!part.visible || (shadowFocus && !inFocus(part,sphere(part),matrix,shadowFocus,size))) continue;
         gl.uniform3fv(u.offset,part.position);
         gl.uniform1f(u.scale,part.scale);
         gl.uniformMatrix3fv(u.orientation,false,part.matrix);
@@ -107,6 +150,7 @@ export function createShadows(gl, size) {
         gl.drawElements(gl.TRIANGLES,count,type,0);
         draws++;
       }
+      if (!draws) matrix=null;
       dirty=false;
       return draws;
     } finally {

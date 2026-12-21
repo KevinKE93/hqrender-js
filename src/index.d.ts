@@ -4,12 +4,30 @@ export type { EnvironmentMap } from './hdr.js';
 /** Right-handed coordinates, +Y up, +Z toward a camera at zero yaw and pitch. */
 export type Vec3 = [number, number, number];
 export type Finish = 'plain'|'stripe'|'leather'|'frost'|'glass'|'enamel'|'ink'|'polished'|'gem'|'brushed'|'satin'|'engraved';
+/** A plano-convex lens with the curved face along local +Z. */
+export interface Refraction {
+  /** Local Z coordinate of the rear plane, before the part transform. */
+  backZ: number;
+  /** Refractive index in [1,3]. 1 disables refraction. */
+  ior?: number;
+  thicknessScale?: number;
+  transmission?: number;
+  reflection?: number;
+  /** Blue minus red IOR, 0..0.2. */
+  dispersion?: number;
+}
 export interface Material {
   /** Linear RGB, 0..1. */
   color: Vec3;
   metalness?: number;
   roughness?: number;
   finish?: Finish;
+  /** Screen-space optics for glass. null restores alpha blending. */
+  refraction?: Refraction | null;
+  /** Dielectric top layer for Cook-Torrance shading, 0..1. */
+  clearcoat?: number;
+  /** Top-layer roughness in [0,1]. Defaults to 0.15. */
+  clearcoatRoughness?: number;
   /** Environment reflections. Nonnegative linear multiplier, default 1. */
   reflection?: number;
   /** Direct and indirect diffuse light. Nonnegative linear multiplier, default 1. */
@@ -73,6 +91,14 @@ export interface Lighting {
   environmentIntensity: number;
   /** Key light occlusion in [0,1]. Only used with a shadow map. */
   shadowStrength: number;
+  /** Screen-space reflections on a world-space horizontal plane. */
+  groundReflection?: { planeY: number; strength?: number; maxDistance?: number } | null;
+  /** Limit shadow casters and receivers to a light-space box around a world point. */
+  shadowFocus?: { center: Vec3; radius: number } | null;
+  /** Bright specular compression for GGX HDR reflections, 0..1. */
+  reflectionCompression?: number;
+  /** Filmic gently desaturates bright highlights. */
+  toneMapping?: 'classic' | 'filmic';
   /** Relative brightness. Default 1. */
   exposure: number;
   /** Rotate the environment, in degrees. */
@@ -106,6 +132,10 @@ export interface Quality {
   shadowMapSize: 0 | 512 | 1024 | 2048 | 4096;
 }
 export interface Options extends Partial<Quality> {
+  /** Immutable direct lighting model. */
+  shading?: 'classic' | 'cook-torrance';
+  /** Immutable HDR filtering mode. */
+  ibl?: 'classic' | 'ggx';
   pixelRatio?: number;
   camera?: Partial<Camera>;
   lighting?: Partial<Lighting>;
@@ -129,6 +159,8 @@ export interface Studio {
   readonly canvas: HTMLCanvasElement;
   /** Snapshot of the public settings. Width and height are logical CSS pixels. */
   getSettings(): {
+    shading: NonNullable<Options['shading']>;
+    ibl: NonNullable<Options['ibl']>;
     camera: Camera;
     lighting: Required<Lighting>;
     quality: Quality;
