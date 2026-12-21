@@ -19,7 +19,7 @@ function hq(canvas, map) {
   };
 }
 
-function three(canvas, map, instanced) {
+export function three(canvas, map, instanced) {
   const renderer=new WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
   renderer.setSize(canvas.width,canvas.height,false);
   renderer.setClearColor(0x140f40);

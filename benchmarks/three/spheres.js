@@ -50,7 +50,7 @@ function dusk() {
 }
 
 // Convert +Z-centred, top-down samples into Three.js equirectangular axes.
-function panorama({ width:w, height:h, data }) {
+export function panorama({ width:w, height:h, data }) {
   const pixels = new Float32Array(w*h*4);
   for (let y=0; y<h; y++) for (let x=0; x<w; x++) {
     const i = 4*(y*w+x), j = 3*((h-1-y)*w+(5*w/4-1-x)%w);

@@ -66,6 +66,7 @@
     "test:studio": "node test/studio.cjs",
     "compare": "node benchmarks/compare.mjs",
     "compare:startup": "node benchmarks/startup.mjs",
+    "compare:lighting": "node benchmarks/lighting.mjs",
     "compare:gpu": "node benchmarks/gpu.mjs",
     "compare:scenes": "node benchmarks/finishes.mjs && node benchmarks/scenes.mjs",
     "compare:frames": "node benchmarks/assets.mjs --offline && node benchmarks/fidelity.mjs --assets && node benchmarks/run.mjs",

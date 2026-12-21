@@ -1,5 +1,7 @@
 # A lens in six browser viewers
 
+See the [development lighting comparison](PBR.md) for per-frame GPU costs and the updated SDK size. The startup measurements below use the versions listed in the table.
+
 **HQRender.js had the smallest viewer bundle and the lowest median startup time in this test.** Every example loaded the same 5.08 MB GLB and passed drag, zoom and teardown checks. [Games](GAME.md) · [Glass sphere](SPHERES.md) · [GPU results](FRAMES.md#gpu-time) · [Lens close-ups](QUALITY.md) · [Water Bottle and Metal-Rough Spheres](FRAMES.md) · [Three.js instancing](FRAMES.md#repeated-geometry)
 
 | Adapter and source | Version | JS + WASM, gzip | Median startup | 18-run range |

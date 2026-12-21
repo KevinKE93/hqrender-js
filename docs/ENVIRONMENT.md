@@ -2,6 +2,8 @@
 
 Use a 2:1 panoramic image to light shiny products and matte surfaces. The supplied panorama replaces the studio reflections and ambient fill. The key, fill and rim lights remain independent. The [background](API.md#materials-and-lighting) can still be transparent, a solid color or the built-in gradient.
 
+For a smoother transition from mirror to rough metal, set `ibl: 'ggx'` when creating the studio or viewer. The [PBR guide](PBR.md) explains prefiltering costs and the optional highlight control.
+
 ## Load a Radiance panorama
 
 ```js
@@ -31,6 +33,7 @@ view.setLighting({ environment: null });       // restore studio reflections
 | --- | --- |
 | `environment` | Supply a decoded panorama or a new `EnvironmentMap` object. The default `null` uses the built-in studio lighting. |
 | `environmentIntensity` | Nonnegative linear multiplier for the panorama. Defaults to 1. Use 0 to suppress the panorama lighting. This setting has no effect while `environment` is `null`. |
+| `reflectionCompression` | Apply a shoulder to GGX specular HDR highlights. Range 0–1, default 0. |
 | `rotation` | Rotate the lighting rig around +Y in degrees. At 0°, a front-facing mirror at the center of the view samples the panorama center. At 90°, it samples three quarters across. |
 | `ambient` | Scale the indirect diffuse light from the studio or panorama. |
 | `diffuse` | Scale direct and indirect diffuse shading together. |

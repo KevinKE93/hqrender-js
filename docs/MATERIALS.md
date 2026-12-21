@@ -2,6 +2,8 @@
 
 Use `setMaterial(name, patch)` to change every part sharing one material. Call `render()` after applying changes. Each map is optional. Pass a [TexImageSource](https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/texImage2D) such as an image bitmap, canvas or ImageData. Keep the sources alive while the renderer may need to restore its WebGL context.
 
+For a second highlight on paint or a refractive front lens, see [clearcoat and lens controls](PBR.md). Both effects are opt-in.
+
 ## Start with a preset
 
 `materialPreset(name, overrides?)` returns a fresh `Material`. For example, give an existing housing a brushed surface and soften the direct highlights without changing the studio reflections.

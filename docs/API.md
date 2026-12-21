@@ -59,6 +59,8 @@ Subscribe to `webglcontextlost` to pause your own loop. The SDK retains geometry
 
 ## Materials and lighting
 
+[Optional PBR lighting and optics](PBR.md) covers the creation flags, clearcoat, filmic highlights, focused shadows, wet floors and front-lens refraction. The classic paths remain the defaults.
+
 Start with [six material presets](MATERIALS.md#start-with-a-preset) or pass your own parameters. Set [ambient light, diffuse response, highlights and reflections](ENVIRONMENT.md#control-the-light) independently. A material's reflection, diffuse and specular multipliers combine with the global ones. A value of 1 preserves the existing response.
 
 ```js

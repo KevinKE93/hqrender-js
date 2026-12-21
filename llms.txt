@@ -22,6 +22,8 @@ const model = await view.load(source);
 ## Configure
 
 - Profiles are auto, compact, balanced and high. Override individual options with { ...viewerProfile('auto'), maxPixels: 1200000 }.
+- In this source checkout only, create the viewer or studio with { shading: 'cook-torrance', ibl: 'ggx' } for physical highlights and prefiltered HDR. Both default to 'classic'. Keep both unset when targeting v1.0.1.
+- For paint use view.setMaterial('paint', { clearcoat: 0.65, clearcoatRoughness: 0.17 }) with Cook-Torrance. Use view.setLighting({ toneMapping: 'filmic', reflectionCompression: 0.2 }) for bright highlights. Compression requires a GGX panorama.
 - Use view.setLighting({ ambient: 0.9, diffuse: 1.1, specular: 0.7, reflection: 1.2 }) for the scene.
 - Import materialPreset from 'hqrender-js'. Use view.setMaterial(id, materialPreset('brushedSteel', { roughness: 0.28 })) with a real material ID such as model.scene.parts[0].material. All parts sharing that ID change.
 - For an existing game loop import createStudio from 'hqrender-js'. Use public package entry points only. Glass uses alpha blending. Model import is static.
