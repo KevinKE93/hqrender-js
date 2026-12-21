@@ -5,6 +5,7 @@ import { createSpeaker } from '../finishes.js';
 import { createGallery } from '../lighting.js';
 import { createOrrery } from '../orrery.js';
 import { createArcade } from '../arcade.js';
+import { raceLighting, followTraffic } from '../race-lighting.js';
 
 const $ = selector => document.querySelector(selector);
 const canvas = $('canvas');
@@ -40,7 +41,9 @@ function message(text) {
 }
 
 function start() {
-  const studio = createStudio(canvas);
+  let studio, rig;
+  const look = $('#look');
+  const raceMode = () => look.value==='auto' ? (budget.samples>=4 ? 'coated' : 'fast') : look.value;
   const environments = { gallery: createGallery(), studio: null };
   const seek = $('#seek');
   const profile = $('#quality');
@@ -57,7 +60,8 @@ function start() {
   function quality() {
     const { interactionQuality, ...still } = budget;
     const { maxPixels, samples, occlusion } = interactionQuality;
-    studio.setQuality(playing || moving ? { maxPixels, samples, occlusion } : still);
+    studio.setQuality({...(playing || moving ? { maxPixels, samples, occlusion } : still),
+      shadowMapSize:rig?.shadowMapSize ?? 0});
     requestDraw();
   }
 
@@ -76,7 +80,7 @@ function start() {
     playing = on;
     previous = 0;
     $('#play').textContent = on ? 'Pause' : 'Play';
-    quality();
+    if (studio) quality();
   }
 
   function track(input) {
@@ -97,6 +101,7 @@ function start() {
       $('#time').textContent = seconds.toFixed(2) + ' s';
       const { camera, traffic } = race.pose(seconds * 60);
       studio.setCamera(camera);
+      if (rig.shadowMapSize) studio.setLighting({shadowFocus:followTraffic(traffic)});
       for (const { id, car } of cars) studio.setTransform(id, traffic[car]);
     }
     const { width, height, triangles, samples } = studio.render();
@@ -128,13 +133,25 @@ function start() {
   }
 
   function settings() {
-    const code = ["const profile = viewerProfile('" + profile.value + "');", 'studio.setQuality(profile);'];
-    if (!race) code.push("studio.setMaterial('shell',\n  materialPreset('" + material + "'));");
-    const rig = { gallery: 'createGallery()', dusk: 'dusk()', studio: 'null' };
-    code.push('studio.setLighting({');
-    code.push('  environment: ' + rig[$('#environment').value] + ',');
-    for (const key of controls) code.push('  ' + key + ': ' + $('#' + key).value + ',');
-    code.push('});');
+    const { shading, ibl, lighting, quality } = studio.getSettings();
+    const code = ["const profile = viewerProfile('" + profile.value + "');",
+      "const studio = createStudio(canvas, {", "  ...profile, shading: '" + shading + "',",
+      "  ibl: '" + ibl + "', shadowMapSize: " + quality.shadowMapSize, "});"];
+    if (race) {
+      code.push("const { scene, pose } = createArcade();", "raceLighting(scene, '" + raceMode() + "');",
+        "const { traffic, camera } = pose(" + Math.round(seconds * 60) + ");", "studio.setCamera(camera);");
+    }
+    code.push('studio.setScene(scene);');
+    if (race) {
+      code.push('for (const p of scene.parts) {', '  if (p.car >= 0) studio.setTransform(p.id, traffic[p.car]);', '}');
+    } else code.push("studio.setMaterial('shell',\n  materialPreset('" + material + "'));");
+    const environmentsCode = { gallery: 'createGallery()', dusk: 'dusk()', studio: 'null' };
+    code.push('studio.setLighting({', '  environment: ' + environmentsCode[$('#environment').value] + ',');
+    if (race && rig.shadowMapSize) code.push('  shadowFocus: followTraffic(traffic),');
+    if (lighting.groundReflection) code.push('  groundReflection: ' + JSON.stringify(lighting.groundReflection) + ',');
+    for (const key of ['background', 'toneMapping', 'key', 'fill', 'rim', 'shadowStrength', 'rotation', ...controls])
+      code.push('  ' + key + ': ' + JSON.stringify(lighting[key]) + ',');
+    code.push('});', 'studio.render();');
     $('#snippet').textContent = code.join('\n');
   }
 
@@ -153,33 +170,45 @@ function start() {
     requestDraw();
   }
 
-  function select(name) {
+  function select(name, keepTime=false) {
+    const previousCamera = keepTime && !race ? studio.getSettings().camera : null;
+    const previousScale = aspectScale;
+    const previousLighting = keepTime ? Object.fromEntries(controls.map(k => [k, $('#' + k).valueAsNumber])) : {};
     clearTimeout(settle);
     moving = false;
     playback(false);
-    seconds = 0;
+    if (!keepTime) seconds = 0;
     releaseOrbit?.();
+    releaseOrbit = null;
+    studio?.dispose();
     current = name;
     const scene = scenes[name];
-    material = scene.material;
+    if (!keepTime) material = scene.material;
     race = name === 'arcade' ? createArcade() : null;
+    rig = race ? raceLighting(race.scene, raceMode()) : null;
+    const physical=budget.samples>0;
+    studio=createStudio(canvas,{...budget,
+      shading:rig?.shading ?? (physical?'cook-torrance':'classic'),
+      ibl:physical?'ggx':'classic'});
     cars = race?.scene.parts.filter(part => part.car >= 0);
     $('#category').textContent = scene.category;
     $('h1').textContent = scene.title;
     $('#mesh').hidden = name !== 'orrery';
     $('#drive').hidden = !race;
     $('#surface').hidden = !!race;
-    $('#segments').value = '128';
-    $('#environment').value = race ? 'studio' : 'gallery';
+    if (!keepTime) {
+      $('#segments').value = '128';
+      $('#environment').value = race ? 'studio' : 'gallery';
+    }
     $('#hint').textContent = race ? '' : 'Drag to orbit · Scroll or pinch to zoom';
     canvas.tabIndex = race ? -1 : 0;
     canvas.setAttribute('aria-label', race ? scene.title : scene.title + '. Arrow keys to orbit, plus or minus to zoom.');
     for (const b of document.querySelectorAll('[data-scene]')) b.setAttribute('aria-pressed', b.dataset.scene === name);
-    studio.setLighting({ ...scene.lighting, background: race ? [.08, .06, .25] : 'transparent' });
+    studio.setLighting({ ...scene.lighting, ...rig?.lighting, ...previousLighting, background: race ? [.08, .06, .25] : 'transparent' });
     environment();
     for (const key of controls) {
       const input = $('#' + key);
-      input.value = scene.lighting[key];
+      input.value = previousLighting[key] ?? scene.lighting[key];
       input.labels[0].querySelector('span').textContent = input.valueAsNumber.toFixed(2);
       track(input);
     }
@@ -191,12 +220,13 @@ function start() {
         studio.setScene(createSpeaker(materialPreset(material)));
         camera = { target: [0,-4,2], distance: 470, yaw: 29, pitch: 20, fov: 18 };
       } else camera = globe();
-      studio.setCamera({ ...camera, roll: 0 });
+      studio.setCamera(previousCamera ?? { ...camera, roll: 0 });
       baseDistance = camera.distance;
-      aspectScale = 1;
+      aspectScale = previousCamera ? previousScale : 1;
       releaseOrbit = orbit(canvas, studio, move, { minDistance: camera.distance / 2, maxDistance: camera.distance * 4 });
       swatches();
     }
+    quality();
     settings();
     resize();
   }
@@ -245,13 +275,24 @@ function start() {
   $('#segments').onchange = globe;
   $('#environment').onchange = () => { environment(); settings(); };
   $('#reset').onclick = () => {
-    profile.value = 'auto';
+    profile.value = look.value = 'auto';
     budget = viewerProfile();
     select(current);
   };
-  profile.onchange = () => { budget = viewerProfile(profile.value); quality(); settings(); };
-  $('#play').onclick = () => playback(!playing);
-  seek.oninput = () => { seconds = seek.valueAsNumber; previous = 0; requestDraw(); };
+  function applyMode() {
+    const resume=playing;
+    select(current,true);
+    if (resume) playback(true);
+  }
+  look.onchange = applyMode;
+  profile.onchange = () => {
+    const oldMode=raceMode(), wasPhysical=budget.samples>0;
+    budget = viewerProfile(profile.value);
+    if ((race && raceMode()!==oldMode) || wasPhysical !== (budget.samples>0)) applyMode();
+    else { quality(); settings(); }
+  };
+  $('#play').onclick = () => { playback(!playing); settings(); };
+  seek.oninput = () => { seconds = seek.valueAsNumber; previous = 0; settings(); requestDraw(); };
   document.onvisibilitychange = () => {
     if (document.hidden && playing) playback(false);
     if (!document.hidden) requestDraw();
@@ -263,7 +304,7 @@ function start() {
   });
   canvas.addEventListener('webglcontextrestored', () => { lost = false; message(''); resize(); });
   const observer = new ResizeObserver(resize);
-  select('speaker');
+  select(location.hash === '#arcade' ? 'arcade' : 'speaker');
   observer.observe(canvas);
   window.addEventListener('pagehide', event => {
     if (event.persisted) return;

@@ -72,6 +72,12 @@ async function smoke() {
     await page.selectOption('#quality', 'compact');
     await frame();
     assert.equal(await page.textContent('#samples'), 'MSAA off');
+    assert.equal(await page.textContent('#finish'), 'Glass');
+    assert.match(await page.textContent('#snippet'), /shading: 'classic'/);
+    await page.selectOption('#quality', 'high');
+    await frame();
+    assert.match(await page.textContent('#snippet'), /shading: 'cook-torrance'/);
+    assert.equal(await page.inputValue('#reflection'), '0.4');
     await page.click('#reset');
     assert.equal(await page.textContent('#finish'), 'Gold');
     assert.equal(await page.inputValue('#quality'), 'auto');
@@ -94,6 +100,17 @@ async function smoke() {
     await frame();
     assert.equal(await page.textContent('#time'), '1.50 s');
     assert.ok(!still.equals(await picture()), 'Seeking did not move the race');
+    const options = {};
+    for (const look of ['classic', 'fast', 'coated', 'wet']) {
+      await page.selectOption('#look', look);
+      options[look] = await check(look);
+      assert.equal(await page.textContent('#time'), '1.50 s');
+      assert.ok((await page.textContent('#snippet')).includes("raceLighting(scene, '" + look + "')"));
+    }
+    assert.ok(!options.classic.equals(options.fast));
+    assert.ok(!options.fast.equals(options.coated));
+    assert.ok(!options.coated.equals(options.wet));
+    assert.match(await page.textContent('#snippet'), /groundReflection/);
     await page.click('#play');
     await page.waitForFunction(() => document.querySelector('#seek').valueAsNumber > 1.55);
     await page.click('#play');
@@ -116,6 +133,11 @@ async function smoke() {
     await frame();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Code overflow');
     assert.ok(await canvas.evaluate(c => c.getBoundingClientRect().top >= 0), 'Preview hidden behind mobile controls');
+    assert.deepEqual(errors, []);
+    await page.goto(url + '#arcade');
+    await page.reload();
+    await frame();
+    assert.equal(await page.textContent('h1'), 'Night shift');
     assert.deepEqual(errors, []);
     console.log('Offline studio smoke passed', stats);
   } finally {
