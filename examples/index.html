@@ -16,9 +16,19 @@
     <button aria-pressed="false" data-zh="丝带">Ribbon</button>
   </nav>
   <span class="grow"></span><span class="api">WEBGL 2</span>
-  <input id="file" type="file" accept=".glb,model/gltf-binary" hidden>
-  <button id="open" data-zh="打开 GLB" title="Open a local binary glTF file">Open GLB</button>
-  <button id="save"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>4K PNG</button>
+  <input id="file" type="file" accept=".glb,.gltf,.obj,.sgl,model/gltf-binary,model/gltf+json" hidden>
+  <button id="open" data-zh="打开模型" title="GLB · glTF · OBJ · SGL">Open model</button>
+  <div class="download">
+    <select id="output" aria-label="Output format">
+      <option value="png">4K PNG</option>
+      <option value="jpeg">4K JPEG</option>
+      <option value="webp">4K WebP</option>
+      <option value="square" data-zh="方形 PNG">1:1 PNG</option>
+      <option value="glb" data-zh="模型 GLB">GLB</option>
+      <option value="sgl" data-zh="压缩 SGL">SGL</option>
+    </select>
+    <button id="save" aria-label="Download" title="Download"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg></button>
+  </div>
 </header>
 <div id="feedback" role="status" hidden></div>
 <main>

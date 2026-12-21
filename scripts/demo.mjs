@@ -10,6 +10,7 @@ await mkdir(new URL('demo/', root), { recursive: true });
 async function standalone(folder, entry, file) {
   const result = await build({
     absWorkingDir: fileURLToPath(root), entryPoints: [folder + '/' + entry + '.js'],
+    define: { 'import.meta.url':'undefined' },
     write: false, bundle: true, minify: true, target: 'es2022', format: 'iife', legalComments: 'none'
   });
   const css = await read(folder + '/' + entry + '.css');

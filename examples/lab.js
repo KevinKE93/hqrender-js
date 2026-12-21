@@ -1,5 +1,8 @@
 import { createStudio } from '../src/index.js';
-import { decodeGLB } from '../src/glb.js';
+import { loadModel } from '../src/io.js';
+import { encodeScene } from '../src/codec.js';
+import { encodeGLB } from '../src/export.js';
+import { captureImage } from '../src/capture.js';
 import { createLens } from './lens.js';
 import { createDie } from './die.js';
 import { createSculpture } from './sculpture.js';
@@ -9,6 +12,8 @@ const canvas = document.querySelector('canvas');
 const zh = navigator.language.toLowerCase().startsWith('zh');
 if (zh) {
   document.documentElement.lang = 'zh-CN';
+  $('save').title = $('save').ariaLabel = '下载';
+  $('output').ariaLabel = '输出格式';
   document.querySelectorAll('[data-zh]').forEach(el => { el.textContent = el.dataset.zh; });
   canvas.setAttribute('aria-label', '镜头模型，拖动或使用方向键旋转，滚轮缩放');
 }
@@ -29,7 +34,13 @@ function warningText(text) {
   const labels = [
     ['Animations', '显示模型的静态姿态，不播放内嵌动画。'],
     ['BLEND', '半透明材质用玻璃近似。'],
-    ['Normal,', '暂不加载法线、遮蔽、自发光和金属粗糙度贴图。'],
+    ['Additional texture', '部分网格缺少 UV，已跳过相应贴图。'],
+    ['Procedural finishes', 'GLB 中的程序化表面和玻璃使用标准材质近似。'],
+    ['Texture omitted', '部分贴图因无 UV 或导出选项而跳过。'],
+    ['Emission above', '超出标准范围的自发光强度已限制为 1。'],
+    ['External MTL', '已跳过外部 MTL。可按材质名调整默认中性色。'],
+    ['OBJ has no', 'OBJ 未引用 MTL。可按材质名调整默认中性色。'],
+    ['Smoothing groups', '已跳过平滑组。缺少法线的面使用平面着色。'],
     ['Extra vertex', '已忽略额外的顶点属性。'],
     ['Only the default', '只加载默认场景或首个场景。'],
     ['Optional extensions', '使用标准 glTF 数据，跳过可选扩展。'],
@@ -51,13 +62,14 @@ function lab() {
   studio.setScene(model.scene);
   const colors = [model.scene.materials[surface].color, [.49,.56,.63], [.64,.27,.115], [.037,.088,.255]];
   const buttons = [...$('swatches').querySelectorAll('button')];
-  let loadId = 0, asset = null;
+  let loadId = 0, asset = null, reading;
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi,n));
   const round = value => Math.round(value*1000)/1000;
   const params = object => JSON.stringify(object, (k,v) => typeof v === 'number' ? round(v) : v);
   let swatch = 0, yaw = 0, pitch = 0, zoom = 1, drag;
   let auto = false, playing = false, direction = 1;
   let tick = 0, previous = 0, moving = false, time = 0, oldProgress = -1;
+  const edits = new Map();
   const input = id => Number($(id).value);
 
   function range(id, suffix, multiplier = 1) {
@@ -73,6 +85,7 @@ function lab() {
       background: $('clear').checked ? 'transparent' : 'studio' };
   }
   function configure() {
+    if (asset) edits.set(surface,{swatch, ...material()});
     studio.setLighting(lighting());
     studio.setMaterial(surface, material());
     buttons.forEach((el,i) => el.setAttribute('aria-pressed', i === swatch));
@@ -93,33 +106,33 @@ function lab() {
     c.pitch = clamp(c.pitch+pitch,-86,86);
     return c;
   }
-  function draw(capture) {
+  function draw() {
     const progress = input('spread') / 100;
     if (progress !== oldProgress) {
       for (const [id,t] of Object.entries(model.pose(progress))) studio.setTransform(id,t);
       range('spread','%');
       oldProgress = progress;
     }
-    const fast = !capture && $('quality').value === 'fast';
-    const ultra = !capture && $('quality').value === 'ultra';
-    const width = capture ? 3840 : canvas.clientWidth;
-    const height = capture ? 2160 : canvas.clientHeight;
+    const fast = $('quality').value === 'fast';
+    const ultra = $('quality').value === 'ultra';
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
     const view = camera(progress, width / height);
     const quality = { samples: fast ? 0 : 4, maxPixels: fast ? 1500000 : 8400000, occlusion: !fast };
-    const ratio = capture ? 1 : fast ? 1 : ultra ? Math.max(devicePixelRatio,2.5) : Math.max(1.75,devicePixelRatio);
+    const ratio = fast ? 1 : ultra ? Math.max(devicePixelRatio,2.5) : Math.max(1.75,devicePixelRatio);
     studio.resize(width, height, ratio);
     studio.setCamera(view);
     studio.setQuality(quality);
     const stats = studio.render();
-    if (capture) return stats;
     const info = [stats.width + ' × ' + stats.height, stats.triangles.toLocaleString() + (zh ? ' 三角面' : ' tris'),
       stats.draws + (zh ? ' 次绘制' : ' draws'), stats.samples ? stats.samples + '× MSAA' : 'AA off'].join('   ·   ');
     if ($('stats').textContent !== info) $('stats').textContent = info;
     if ($('params').closest('details').open) {
       $('params').textContent = [
-        asset ? 'const model = await decodeGLB(await file.arrayBuffer());' : 'const model = ' + catalog[selection][1] + '();',
+        asset ? 'const model = await loadModel(file);' : 'const model = ' + catalog[selection][1] + '();',
         'const studio = createStudio(canvas);', 'studio.setScene(model.scene);',
-        'studio.setMaterial(' + JSON.stringify(surface) + ', ' + params(material()) + ');',
+        ...(asset ? [...edits] : [[surface,material()]]).map(([name,{color,roughness}]) =>
+          'studio.setMaterial(' + JSON.stringify(name) + ', ' + params({color,roughness}) + ');'),
         'studio.setLighting(' + params(lighting()) + ');',
         'studio.setCamera(' + params(view) + ');',
         'studio.setQuality(' + params(quality) + ');',
@@ -152,7 +165,7 @@ function lab() {
       if (direction > 0 ? time >= 1 : time <= 0) { direction *= -1; play(false); }
     }
     if (auto && !drag) yaw = (yaw + dt*18) % 360;
-    draw(false);
+    draw();
     moving = auto || playing;
     if (moving) schedule();
   }
@@ -169,6 +182,11 @@ function lab() {
     spin(false); play(false);
     pitch = yaw = time = swatch = 0;
     zoom = direction = 1;
+    for (const name of edits.keys()) {
+      const original = model.scene.materials[name];
+      studio.setMaterial(name,{color:original.color, roughness:original.roughness ?? .35});
+    }
+    edits.clear();
     $('quality').value = 'fine'; $('clear').checked = false;
     for (const id of ['turn', 'spread', 'power']) $(id).value = $(id).defaultValue;
     $('rough').value = (model.scene.materials[surface].roughness ?? .35) * 100;
@@ -176,6 +194,7 @@ function lab() {
     configure();
   };
   tabs.forEach((tab,i) => tab.onclick = () => {
+    reading?.abort();
     loadId++;
     $('feedback').hidden = true;
     if (i === selection) return;
@@ -184,6 +203,7 @@ function lab() {
     studio.setScene(next.scene);
     asset?.dispose();
     asset = null;
+    edits.clear();
     $('selector').hidden = true;
     model = next;
     selection = i;
@@ -206,29 +226,27 @@ function lab() {
   }
   function selectMaterial(id) {
     surface = id;
-    swatch = 0;
+    const edited = edits.get(id);
+    swatch = edited?.swatch ?? 0;
     const m = model.scene.materials[id];
     colors[0] = m.color;
-    $('rough').value = (m.roughness ?? .35) * 100;
+    $('rough').value = (edited?.roughness ?? m.roughness ?? .35) * 100;
     buttons[0].style.setProperty('--swatch', 'rgb(' + m.color.map(x => 255*Math.pow(x,1/2.2)).join(' ') + ')');
     configure();
   }
-  $('materialId').onchange = () => {
-    const original = model.scene.materials[surface];
-    studio.setMaterial(surface, { color:original.color, roughness:original.roughness ?? .35 });
-    selectMaterial($('materialId').value);
-  };
+  $('materialId').onchange = () => selectMaterial($('materialId').value);
   $('open').onclick = () => $('file').click();
   $('file').onchange = async () => {
     const file = $('file').files[0];
     if (!file) return;
     $('file').value = '';
+    reading?.abort();
+    reading = new AbortController();
     const ticket = ++loadId;
     let next;
     try {
-      report(zh ? '正在本地解析 GLB…' : 'Reading GLB locally…');
-      if (file.size > 128 * 1024 * 1024) throw Error('Lab limit: 128 MiB');
-      next = await decodeGLB(await file.arrayBuffer());
+      report(zh ? '正在本地读取模型…' : 'Reading model locally…');
+      next = await loadModel(file, { signal:reading.signal });
       if (ticket !== loadId) { next.dispose(); return; }
       const ids = [...new Set(next.scene.parts.map(p => p.material))];
       if (!ids.length) throw Error('No renderable meshes');
@@ -236,6 +254,7 @@ function lab() {
       studio.setScene(next.scene);
       asset?.dispose();
       asset = next;
+      edits.clear();
       model = {
         scene: next.scene, pose: () => ({}),
         camera: progress => ({...view, yaw:view.yaw + 360*progress})
@@ -247,7 +266,7 @@ function lab() {
       tabs.forEach(t => t.setAttribute('aria-pressed', false));
       buttons[0].setAttribute('aria-label','Original');
       buttons[0].dataset.cn = '原色';
-      document.querySelector('.model small').textContent = 'GLB / LOCAL';
+      document.querySelector('.model small').textContent = next.format.toUpperCase() + ' / LOCAL';
       document.querySelector('.model h1').textContent = file.name;
       canvas.setAttribute('aria-label', file.name);
       document.querySelector('label[for="spread"]').textContent = zh ? '转台' : 'Turn';
@@ -303,25 +322,50 @@ function lab() {
     else return;
     e.preventDefault(); schedule();
   };
-  $('save').onclick = () => {
+  $('save').onclick = async () => {
+    const kind = $('output').value;
+    const ticket = loadId;
+    $('save').disabled = true;
     try {
-      const result = draw(true);
-      if (result.width !== 3840 || result.height !== 2160) throw Error('4K output unavailable');
-      canvas.toBlob(blob => {
-        if (!blob) return fail(Error('PNG capture failed'));
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'hqrender-4k.png'; a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-      },'image/png');
-    } catch (error) { fail(error); }
-    finally { draw(false); }
+      draw();
+      let blob, name;
+      if (kind === 'glb') {
+        const model = await encodeGLB(studio.getScene(), {metersPerUnit:asset ? 1 : .001});
+        blob = new Blob([model.bytes], {type:'model/gltf-binary'});
+        name = 'scene.glb';
+        if (ticket === loadId) report(model.warnings.map(warningText).join(' '));
+      } else if (kind === 'sgl') {
+        const scene = studio.getScene();
+        if (Object.values(scene.materials).some(m =>
+          m.albedo || m.normalMap || m.emissiveMap || m.occlusionMap || m.metallicRoughnessMap))
+          throw Error(zh ? 'SGL 不含贴图，请改用 GLB。' : 'SGL requires separate textures. Choose GLB to embed maps.');
+        const bytes = await encodeScene(scene);
+        blob = new Blob([bytes], {type:'application/octet-stream'});
+        name = 'scene.sgl';
+      } else {
+        const square = kind === 'square';
+        const width = square ? 2048 : 3840, height = square ? 2048 : 2160;
+        const type = square ? 'png' : kind;
+        blob = await captureImage(studio, {
+          width, height, type:'image/'+type, quality:.95, samples:4, occlusion:true,
+          camera:camera(input('spread')/100,width/height)
+        });
+        name = (square ? 'square' : '4k') + '.' + type;
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'hqrender-' + name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    } catch (error) {
+      if (ticket === loadId) report((zh ? '导出失败 · ' : 'Export failed · ') + error.message, true);
+    } finally { $('save').disabled = false; }
   };
   const observer = new ResizeObserver(schedule);
   observer.observe(canvas);
   document.querySelector('details').ontoggle = schedule;
   window.addEventListener('pagehide', e => {
-    if (!e.persisted) { loadId++; observer.disconnect(); cancelAnimationFrame(tick); studio.dispose(); asset?.dispose(); }
+    if (!e.persisted) { reading?.abort(); loadId++; observer.disconnect(); cancelAnimationFrame(tick); studio.dispose(); asset?.dispose(); }
   });
   configure();
 }

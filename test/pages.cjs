@@ -25,11 +25,35 @@ function triangle() {
 async function testImport(page) {
   const select = buffer => page.setInputFiles('#file', { name:'mesh.glb', mimeType:'model/gltf-binary', buffer });
   await select(triangle());
-  await page.waitForFunction(() => document.querySelector('#params').textContent.includes('decodeGLB('));
+  await page.waitForFunction(() => document.querySelector('#params').textContent.includes('loadModel('));
   assert.match(await page.locator('#stats').textContent(), /·\s+1 tris/);
   await select(Buffer.alloc(5));
   await page.waitForSelector('#feedback[data-error=true]');
   assert.match(await page.locator('#stats').textContent(), /·\s+1 tris/);
+  const obj = Buffer.from('v -1 -1 0\nv 1 -1 0\nv 0 1 0\nf 1 2 3\n');
+  await page.setInputFiles('#file',{name:'mesh.obj',mimeType:'text/plain',buffer:obj});
+  await page.waitForFunction(() => document.querySelector('.model small').textContent==='OBJ / LOCAL');
+  for (const ext of ['sgl','glb']) {
+    await page.selectOption('#output',ext);
+    const [file] = await Promise.all([page.waitForEvent('download'),page.click('#save')]);
+    assert.equal(file.suggestedFilename(),'hqrender-scene.'+ext);
+    const buffer = require('node:fs').readFileSync(await file.path());
+    assert.equal(buffer.subarray(0,3).toString(),ext==='glb'?'glT':'SGL');
+    await page.setInputFiles('#file',{name:'roundtrip.'+ext,mimeType:'application/octet-stream',buffer});
+    await page.waitForFunction(name => document.querySelector('.model small').textContent===name+' / LOCAL',ext.toUpperCase());
+    assert.match(await page.locator('#stats').textContent(), /·\s+1 tris/);
+  }
+  const pair = Buffer.concat([obj,Buffer.from('usemtl copper\nf 1 2 3\n')]);
+  await page.setInputFiles('#file',{name:'pair.obj',mimeType:'text/plain',buffer:pair});
+  await page.waitForSelector('#materialId');
+  await page.locator('#swatches button').nth(2).click();
+  await page.selectOption('#materialId',{index:1});
+  await page.locator('#swatches button').nth(3).click();
+  await page.selectOption('#materialId',{index:0});
+  assert.equal(await page.locator('#swatches button').nth(2).getAttribute('aria-pressed'),'true');
+  await page.click('#reset');
+  await page.selectOption('#materialId',{index:1});
+  assert.equal(await page.locator('#swatches button').first().getAttribute('aria-pressed'),'true');
   await page.getByRole('button', { name:'Lens', exact:true }).click();
   await page.waitForFunction(() => document.querySelector('#stats').textContent.includes('153,356'));
   assert(await page.isHidden('#feedback'));
