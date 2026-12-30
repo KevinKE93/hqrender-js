@@ -2,11 +2,11 @@
 
 **22 kB 零依赖 WebGL 2 渲染器 & 浏览器本地 3D 摄影棚。** 打开网页拖入本地 `GLB / glTF / OBJ / SGL`，切换物理材质与 HDR 布光，直接导出 **4K 透明底商品图**——所有渲染留在本地浏览器，文件不上传服务器；也可以按需引入核心模块接入 React、Vue 或自己的游戏循环。
 
-**[立即打开在线工作台（支持拖入本地模型）](https://hqrender.laoke.ai/)** · [GitHub Pages 镜像](https://kevinke93.github.io/hqrender-js/) · [AI 一键接入](#ai-一键安装与接入) · [WatchLab 5078R 案例](https://watchlab.laoke.ai/) · [开发者博客 Laoke.ai](https://laoke.ai/) · [English](README.md)
+**[立即打开在线工作台（支持拖入本地模型 · 自动演示）](https://kevinke93.github.io/hqrender-js/)** · [主域名 hqrender.laoke.ai](https://hqrender.laoke.ai/) · [35mm 镜头折射](https://kevinke93.github.io/hqrender-js/#lens) · [夜间赛车](https://kevinke93.github.io/hqrender-js/#arcade) · [WatchLab 5078R 案例](https://watchlab.laoke.ai/) · [开发者博客 Laoke.ai](https://laoke.ai/) · [English](README.md)
 
-[![同一台音箱的金色、拉丝钢、陶瓷、皮革、玻璃和哑光塑料外壳](benchmarks/screenshots/finishes.png)](https://hqrender.laoke.ai/)
+[![同一台音箱的金色、拉丝钢、陶瓷、皮革、玻璃和哑光塑料外壳](benchmarks/screenshots/finishes.png)](https://kevinke93.github.io/hqrender-js/)
 
-同一机位与 HDR 光照，只切换[六种材质预设](docs/MATERIALS.md#start-with-a-preset)。在[在线工作台](https://hqrender.laoke.ai/)里选玻璃并转动音箱，可以看到内部电路板与铜线圈；直接把你手里的 `.glb` / `.obj` 或 `.hdr` 拖进画布，就能立刻打光并导出透明 PNG。
+同一机位与 HDR 光照，只切换[六种材质预设](docs/MATERIALS.md#start-with-a-preset)。在[在线工作台](https://kevinke93.github.io/hqrender-js/)里点 **自动演示** 可一键环绕轮播全部材质（选玻璃能透视内部电路板与铜线圈）；直接把你手里的 `.glb` / `.obj` 或 `.hdr` 拖进画布，就能立刻打光并导出 4K 透明 PNG。
 
 ## 为什么做 HQRender.js
 

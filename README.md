@@ -2,11 +2,11 @@
 
 **A 22 kB zero-dependency WebGL 2 renderer and local 3D product studio for JavaScript and TypeScript.** Drop a local `GLB / glTF / OBJ / SGL` in your browser, tune PBR materials and HDR lighting, and export a **4K transparent PNG** without uploading your files—or embed the lightweight core directly into your web app or game loop.
 
-**[Open Live Studio (Drop Local GLB / OBJ)](https://hqrender.laoke.ai/)** · [GitHub Pages Mirror](https://kevinke93.github.io/hqrender-js/) · [AI Setup](#install-with-an-ai-coding-assistant) · [WatchLab 5078R Demo](https://watchlab.laoke.ai/) · [Developer Blog (Laoke.ai)](https://laoke.ai/) · [中文](https://github.com/KevinKE93/hqrender-js/blob/main/README-zh-CN.md)
+**[Open Live Studio (Drop Local GLB / Auto Demo)](https://kevinke93.github.io/hqrender-js/)** · [hqrender.laoke.ai](https://hqrender.laoke.ai/) · [35 mm Lens Refraction](https://kevinke93.github.io/hqrender-js/#lens) · [Night Race](https://kevinke93.github.io/hqrender-js/#arcade) · [WatchLab 5078R Demo](https://watchlab.laoke.ai/) · [Developer Blog (Laoke.ai)](https://laoke.ai/) · [中文](https://github.com/KevinKE93/hqrender-js/blob/main/README-zh-CN.md)
 
-[![HQRender.js renders the same speaker in gold, brushed steel, ceramic, leather, glass and matte plastic](https://raw.githubusercontent.com/KevinKE93/hqrender-js/main/benchmarks/screenshots/finishes.png)](https://hqrender.laoke.ai/)
+[![HQRender.js renders the same speaker in gold, brushed steel, ceramic, leather, glass and matte plastic](https://raw.githubusercontent.com/KevinKE93/hqrender-js/main/benchmarks/screenshots/finishes.png)](https://kevinke93.github.io/hqrender-js/)
 
-One camera, one HDR panorama, six [material presets](https://github.com/KevinKE93/hqrender-js/blob/main/docs/MATERIALS.md#start-with-a-preset). Choose **Glass** in the [live studio](https://hqrender.laoke.ai/) and orbit the speaker to inspect the internal PCB and copper coil—or drag your own `.glb`, `.obj`, or `.hdr` onto the canvas to render locally and export cutouts.
+One camera, one HDR panorama, six [material presets](https://github.com/KevinKE93/hqrender-js/blob/main/docs/MATERIALS.md#start-with-a-preset). Click **Auto Demo** in the [live studio](https://kevinke93.github.io/hqrender-js/) to cycle through every finish (choose **Glass** to inspect the internal PCB and copper coil), or drag your own `.glb`, `.obj`, or `.hdr` onto the canvas to render locally and export 4K transparent PNGs.
 
 ## Why HQRender.js
 
