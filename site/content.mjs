@@ -90,6 +90,23 @@ export const guide = `
   <div><h3 data-zh="1.1.0 物理光照">1.1.0 physical lighting</h3><p data-zh="用 PBR 和清漆调出车漆反光，拆开镜头观察光线穿过前镜片两个界面时的折射。">Tune paint highlights with PBR and clearcoat. Explode the lens to see refraction through both surfaces of the front element.</p></div>
   <div><h3 data-zh="4K 透明商品图">4K transparent PNG</h3><p data-zh="把模型拖进浏览器，调好光线和角度，直接导出透明底商品图。文件始终留在设备上。">Drop a model into your browser, set the light and angle, then export a cutout. Files stay on your device.</p></div>
 </section>
+<section id="reels" aria-labelledby="reels-title">
+  <h2 id="reels-title" data-zh="60fps 实渲演示">Live Render Reels</h2>
+  <div class="pair">
+    <article>
+      <video autoplay loop muted playsinline controls preload="metadata" width="1280" height="720"
+        aria-labelledby="lens-reel" poster="./assets/lens-poster.jpg" src="./assets/lens-showcase.mp4"></video>
+      <div><h3 id="lens-reel">35mm ƒ/1.8</h3><a href="#lens" data-zh="试拆镜头 →">Try the lens →</a></div>
+      <p data-zh="前镜片双界面折射与镜组拆解">Two-surface refraction and an exploded view of the lens.</p>
+    </article>
+    <article>
+      <video autoplay loop muted playsinline controls preload="metadata" width="1280" height="720"
+        aria-labelledby="watch-reel" poster="./assets/watch-poster.jpg" src="./assets/watch-showcase.mp4"></video>
+      <div><h3 id="watch-reel">WatchLab 5078R</h3><a href="https://watchlab.laoke.ai/" data-zh="体验腕表 ↗">Open WatchLab ↗</a></div>
+      <p data-zh="99 万个三角面，拆解 39 组腕表部件">A 991,155-triangle minute repeater in 39 groups.</p>
+    </article>
+  </div>
+</section>
 <section>
   <h2 data-zh="同一台音箱，六种材质">One speaker, six finishes</h2>
   <img src="./assets/finishes.png" loading="lazy" alt="Gold, brushed steel, ceramic, leather, glass and matte plastic speaker finishes">

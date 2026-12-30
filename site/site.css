@@ -116,6 +116,12 @@ pre { margin: 12px 0; padding: 18px; background: #080e16; border-radius: 8px; co
 .reader img { width: 100%; display: block; margin: 26px 0 }
 .features, .pair { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 32px }
 .pair { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start }
+#reels video { display: block; width: 100%; height: auto; aspect-ratio: 16/9; border: 1px solid #2d4059; border-radius: 14px; background: var(--panel) }
+#reels article > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin: 15px 0 6px }
+#reels h3 { margin: 0; color: var(--ink); font-size: clamp(17px,1.55vw,22px) }
+#reels a { display: inline-block; padding: 6px 12px; background: #193033; border-radius: 7px; font-weight: 500; font-size: 13px }
+#reels a:hover { background: #245053 }
+#reels p { font-size: 15px }
 .reader summary { color: var(--ink); font-size: 17px }
 .reader details p { margin: 12px 0; max-width: 70ch }
 table { width: 100%; border-collapse: collapse; margin: 0 0 12px }

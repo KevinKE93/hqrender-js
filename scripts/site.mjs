@@ -1,7 +1,7 @@
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { readFile, writeFile, copyFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, copyFile, mkdir, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { head, guide, footer, sitemap, robots } from '../site/content.mjs';
 
@@ -50,7 +50,9 @@ const hashes = [integrations,await read('demo/studio.html')].map(page => {
   const script = page.match(/<script>([\s\S]*?)<\/script>/)[1].replaceAll('\r\n','\n');
   return "'sha256-" + createHash('sha256').update(script).digest('base64') + "'";
 });
+const media = await readdir(new URL('site/media/',root));
 await Promise.all([
+  ...media.filter(name => /(?:\.mp4|-poster\.jpg)$/.test(name)).map(name => copy('site/media/'+name,'assets/'+name)),
   write('index.html',html),write('integrations.html',integrations),
   write('assets/site.js',js),write('assets/site.css',css),
   write('sitemap.xml',sitemap),write('robots.txt',robots),write('.nojekyll',''),
@@ -74,7 +76,7 @@ if (refreshCover) {
     page.on('pageerror',e => errors.push(e.message));
     page.on('console',msg => { if (msg.type() === 'error') errors.push(msg.text()); });
     const cover = (await read('site/cover.html')).replace('<!-- logo -->',await read('site/favicon.svg'));
-    await page.setContent(html.replace(/<link[^>]+>|<img[^>]+>|<script type="module"[^>]*><\/script>/g,'')
+    await page.setContent(html.replace(/<link[^>]+>|<img[^>]+>|<video[^>]+><\/video>|<script type="module"[^>]*><\/script>/g,'')
       .replace('</head>',() => '<style>' + css + '</style></head>').replace('</body>',cover + '</body>'));
     await page.addScriptTag({content:js});
     await page.evaluate(() => {

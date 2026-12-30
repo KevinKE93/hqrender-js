@@ -525,6 +525,13 @@ function start() {
     const name = sharedScene();
     if (name && name !== current) select(name);
   });
+  document.querySelector('#reels a[href="#lens"]').onclick = event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    document.querySelector('[data-scene=lens]').click();
+    $('workbench').scrollIntoView();
+    canvas.focus({preventScroll:true});
+  };
   sliders('light-sliders',lightRanges,key => {
     lighting[key] = number(key);
     studio.setLighting({[key]:lighting[key]});

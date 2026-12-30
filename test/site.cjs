@@ -176,6 +176,39 @@ async function checkQuality(page) {
   console.log('Auto quality during keys, drag, zoom and reset:',frames.length,'frames',size,'4× MSAA');
 }
 
+async function checkReels(page,base,shot) {
+  const videos = page.locator('#reels video');
+  assert.equal(await videos.count(),2);
+  await page.locator('#reels').evaluate(el => el.scrollIntoView({block:'center'}));
+  await page.waitForFunction(() => [...document.querySelectorAll('#reels video')].every(v =>
+    v.error || (v.readyState >= 2 && v.currentTime > 0)));
+  for (const [index,name] of ['lens','watch'].entries()) {
+    const video = videos.nth(index);
+    const meta = await video.evaluate(v => ({
+      src:v.currentSrc,poster:v.poster,width:v.videoWidth,height:v.videoHeight,duration:v.duration,
+      loop:v.loop,autoplay:v.autoplay,muted:v.muted,controls:v.controls,inline:v.playsInline,error:v.error?.message || null
+    }));
+    assert.deepEqual(meta,{
+      src:base+'assets/'+name+'-showcase.mp4',poster:base+'assets/'+name+'-poster.jpg',
+      width:1280,height:720,duration:index === 0 ? 8 : 10,loop:true,autoplay:true,muted:true,controls:true,inline:true,error:null
+    });
+  }
+  assert.equal(await page.getAttribute('#reels a[href^="https:"]','href'),'https://watchlab.laoke.ai/');
+  await page.evaluate(async () => {
+    await Promise.all([...document.querySelectorAll('#reels video')].map((v,i) =>
+      new Promise(resolve => {
+        v.addEventListener('seeked',resolve,{once:true});
+        v.currentTime = i ? 4.25 : 3.85;
+      })));
+  });
+  await shot('desktop-videos');
+  await page.locator('#reels a[href="#lens"]').click();
+  await page.waitForFunction(() => window.scrollY === 0 && document.querySelector('#triangles').textContent === '153,356');
+  assert.equal(new URL(page.url()).hash,'#lens');
+  await page.click('[data-scene=speaker]');
+  console.log('Reels · 1280×720 metadata, 8s / 10s durations, playback, seek and lens shortcut passed.');
+}
+
 async function run(browser,base,glb,review) {
   const errors = [];
   const page = await browser.newPage({locale:review ? 'zh-CN' : 'en-US',viewport:screen,deviceScaleFactor:1});
@@ -223,10 +256,15 @@ async function run(browser,base,glb,review) {
     assert.equal(new URL(page.url()).hash,'');
   };
   try {
-    for (const asset of ['robots.txt','sitemap.xml','llms.txt','og-cover.png','favicon.svg','assets/finishes.png']) {
+    for (const asset of ['robots.txt','sitemap.xml','llms.txt','og-cover.png','favicon.svg','assets/finishes.png',
+      'assets/lens-showcase.mp4','assets/lens-poster.jpg','assets/watch-showcase.mp4','assets/watch-poster.jpg']) {
       const response = await page.request.get(base+asset);
       assert.equal(response.status(),200,asset);
       const body = await response.body();
+      if (/\.(mp4|jpg)$/.test(asset)) {
+        assert.deepEqual(body,await fs.readFile('site/media/'+path.basename(asset)));
+        assert.equal(response.headers()['content-type'],asset.endsWith('.mp4') ? 'video/mp4' : 'image/jpeg');
+      }
       if (asset === 'llms.txt') assert.deepEqual(body,await fs.readFile('llms.txt'));
       if (asset === 'robots.txt' || asset === 'sitemap.xml') assert(body.toString().includes(canonical));
       if (asset === 'og-cover.png') {
@@ -250,11 +288,15 @@ async function run(browser,base,glb,review) {
     await page.click('#lang');
     await page.setViewportSize(mobile);
     await shot('mobile-zh');
+    const boxes = await page.locator('#reels video').evaluateAll(items => items.map(el => el.getBoundingClientRect().toJSON()));
+    assert(boxes[1].top > boxes[0].bottom && boxes.every(box => box.right <= 390 && box.width > 300));
     await page.setViewportSize(screen);
+    await page.mouse.move(10,10);
     await page.evaluate(() => window.scrollTo(0,document.body.scrollHeight));
     await page.locator('.reader img').evaluate(el => el.decode());
     await page.evaluate(() => document.querySelector('.reader').scrollIntoView());
     await shot('desktop-mid');
+    await checkReels(page,base,shot);
     await page.evaluate(() => window.scrollTo(0,document.body.scrollHeight));
     await shot('desktop-bottom');
     await page.evaluate(() => window.scrollTo(0,0));
@@ -502,14 +544,24 @@ async function main() {
   const glb = {name:'Ribbon.glb',mimeType:'model/gltf-binary',buffer:Buffer.from(bytes)};
   const headers = Object.fromEntries((await fs.readFile(path.join(root,'_headers'),'utf8')).trim().split(/\r?\n/).slice(1)
     .map(line => [line.slice(0,line.indexOf(':')).trim(),line.slice(line.indexOf(':')+1).trim()]));
-  const types = {html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',svg:'image/svg+xml',xml:'application/xml',txt:'text/plain'};
+  const types = {html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',svg:'image/svg+xml',xml:'application/xml',
+    txt:'text/plain',mp4:'video/mp4',jpg:'image/jpeg'};
   const server = http.createServer(async (req,res) => {
     const file = new URL(req.url,'http://localhost').pathname.replace(/^\/(hqrender-js\/)?/,'') || 'index.html';
     try {
       if (!/^[\w./-]+$/.test(file) || file.includes('..') || file.startsWith('/')) throw Error();
       const data = await fs.readFile(path.join(root,file));
-      res.writeHead(200,{...headers,'Content-Type':types[file.split('.').pop()] || 'application/octet-stream'});
-      res.end(data);
+      const response = {...headers,'Content-Type':types[file.split('.').pop()] || 'application/octet-stream'};
+      const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range);
+      if (file.endsWith('.mp4') && range) {
+        const start = Number(range[1]), end = range[2] ? Number(range[2]) : data.length-1;
+        res.writeHead(206,{...response,'Accept-Ranges':'bytes','Content-Range':`bytes ${start}-${end}/${data.length}`,
+          'Content-Length':end-start+1});
+        res.end(data.subarray(start,end+1));
+      } else {
+        res.writeHead(200,{...response,'Content-Length':data.length});
+        res.end(data);
+      }
     } catch { console.error('404',req.url); res.writeHead(404); res.end(); }
   });
   await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
