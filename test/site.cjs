@@ -129,9 +129,9 @@ async function metadata(page,integrations = false) {
     'og:locale:alternate','twitter:title','twitter:description']) assert(meta[key],key);
   assert.equal(meta['og:title'],await page.title());
   if (integrations) return;
-  assert.equal(graph.find(n => n['@type'] === 'SoftwareApplication').softwareVersion,'1.1.0');
+  assert.equal(graph.find(n => n['@type'] === 'SoftwareApplication').softwareVersion,'1.1.1');
   const source = graph.find(n => n['@type'] === 'SoftwareSourceCode');
-  assert.equal(source.version,'1.1.0');
+  assert.equal(source.version,'1.1.1');
   assert.equal(source.codeRepository,links[3]);
   assert.equal(source.author.url,links[9]);
   assert(source.license && source.author.sameAs.includes(links[12]) && source.author.sameAs.includes('https://github.com/KevinKE93'));

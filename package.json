@@ -1,13 +1,25 @@
 {
   "name": "hqrender-js",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
     "access": "public"
   },
   "homepage": "https://hqrender.laoke.ai/",
   "bugs": "https://github.com/KevinKE93/hqrender-js/issues",
-  "keywords": ["webgl2", "3d", "renderer", "gltf", "glb", "hdr", "product-viewer", "3d-product-configurator", "pbr", "instancing", "ecommerce"],
+  "keywords": [
+    "webgl2",
+    "3d",
+    "renderer",
+    "gltf",
+    "glb",
+    "hdr",
+    "product-viewer",
+    "3d-product-configurator",
+    "pbr",
+    "instancing",
+    "ecommerce"
+  ],
   "type": "module",
   "sideEffects": false,
   "description": "Lightweight WebGL 2 renderer and GLB product viewer for JavaScript. Studio lighting, HDR, material controls and transparent PNG export.",

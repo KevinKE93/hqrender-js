@@ -21,7 +21,7 @@ export function head(integrations = false) {
   const description = integrations ? 'Explore a 35 mm lens configurator, an animated die and a scroll-driven trefoil rendered with HQRender.js.' :
     'Open GLB, glTF, OBJ and SGL locally, adjust HDR lighting and PBR materials, and export transparent 4K PNGs. A lightweight, zero-dependency WebGL 2 renderer for JavaScript.';
   const graph = integrations ? [{ '@type':'WebPage',name:title,url,description,author }] : [
-    { '@type':'SoftwareApplication',name:'HQRender.js',url,description,author,license,softwareVersion:'1.1.0',
+    { '@type':'SoftwareApplication',name:'HQRender.js',url,description,author,license,softwareVersion:'1.1.1',
       applicationCategory:'DesignApplication',operatingSystem:'Web Browser',
       screenshot:domain+'og-cover.png',
       featureList:[
@@ -33,7 +33,7 @@ export function head(integrations = false) {
       ],
       sameAs:[repo,'https://www.npmjs.com/package/hqrender-js','https://kevinke93.github.io/hqrender-js/'],
       offers:{'@type':'Offer',price:'0',priceCurrency:'USD'} },
-    { '@type':'SoftwareSourceCode', name:'HQRender.js', version:'1.1.0', url, license, codeRepository:repo,
+    { '@type':'SoftwareSourceCode', name:'HQRender.js', version:'1.1.1', url, license, codeRepository:repo,
       programmingLanguage:['JavaScript','TypeScript','GLSL'],
       sameAs:['https://www.npmjs.com/package/hqrender-js','https://kevinke93.github.io/hqrender-js/'],
       author },

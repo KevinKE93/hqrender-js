@@ -2,7 +2,7 @@
 
 **22 kB 零依赖 WebGL 2 渲染器 & 浏览器本地 3D 摄影棚。** 打开网页拖入本地 `GLB / glTF / OBJ / SGL`，调节物理材质与 HDR 布光，直接导出 **4K 透明底商品图**——全部渲染留在本地浏览器，文件不上传服务器；也可以按需引入核心模块接入 React、Vue 或自己的游戏循环。
 
-**[立即打开在线工作台（支持拖入本地模型 · 自动演示）](https://kevinke93.github.io/hqrender-js/)** · [主域名 hqrender.laoke.ai](https://hqrender.laoke.ai/) · [35mm 镜头折射](https://kevinke93.github.io/hqrender-js/#lens) · [WatchLab 5078R 案例](https://watchlab.laoke.ai/) · [开发者博客 Laoke.ai](https://laoke.ai/) · [English](README.md)
+**[立即打开在线工作台（支持拖入本地模型 · 自动演示）](https://hqrender.laoke.ai/)** · [GitHub Pages 镜像](https://kevinke93.github.io/hqrender-js/) · [35mm 镜头折射](https://hqrender.laoke.ai/#lens) · [WatchLab 5078R 案例](https://watchlab.laoke.ai/) · [开发者博客 Laoke.ai](https://laoke.ai/) · [English](README.md)
 
 ## 1.1.0 实时渲染效果
 
@@ -120,7 +120,7 @@ MIT 协议 · 零运行时依赖 · 支持自包含静态 GLB/glTF、OBJ、SGL �
 
 | 类别 | 入口 |
 | --- | --- |
-| **在线工作台** | [GitHub Pages（即时可用）](https://kevinke93.github.io/hqrender-js/) · [hqrender.laoke.ai（主域名）](https://hqrender.laoke.ai/) · [场景集成演示](https://kevinke93.github.io/hqrender-js/integrations.html) · [离线工作台](https://kevinke93.github.io/hqrender-js/studio.html) · [llms.txt](https://kevinke93.github.io/hqrender-js/llms.txt) |
-| **开源仓库与包** | [GitHub](https://github.com/KevinKE93/hqrender-js) · [npm (`hqrender-js`)](https://www.npmjs.com/package/hqrender-js) · [v1.1.0 Release](https://github.com/KevinKE93/hqrender-js/releases/tag/v1.1.0) |
+| **在线工作台** | [hqrender.laoke.ai（主站）](https://hqrender.laoke.ai/) · [GitHub Pages 镜像](https://kevinke93.github.io/hqrender-js/) · [场景集成演示](https://hqrender.laoke.ai/integrations) · [离线工作台](https://hqrender.laoke.ai/studio) · [llms.txt](https://hqrender.laoke.ai/llms.txt) |
+| **开源仓库与包** | [GitHub](https://github.com/KevinKE93/hqrender-js) · [npm (`hqrender-js`)](https://www.npmjs.com/package/hqrender-js) · [最新 Release](https://github.com/KevinKE93/hqrender-js/releases/latest) |
 | **实战展示案例** | [WatchLab · 百达翡丽 5078R 三问腕表](https://watchlab.laoke.ai/) · [肾上腺素·狂飙](https://laoke.ai/projects/overdrive/) |
 | **开发者博客与致谢** | [Laoke.ai（唠嗑 AI）](https://laoke.ai/) · [项目作品集](https://laoke.ai/projects/) · [X `@keji_laoke_ai`](https://x.com/keji_laoke_ai) · 协作者 [7heaven](https://github.com/7heaven) & AI 协作者 |

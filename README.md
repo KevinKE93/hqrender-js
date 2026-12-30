@@ -2,7 +2,7 @@
 
 **A 22 kB zero-dependency WebGL 2 renderer and local 3D product studio for JavaScript and TypeScript.** Drop a local `GLB / glTF / OBJ / SGL` in your browser, tune PBR materials and HDR lighting, and export a **4K transparent PNG** without uploading your files—or embed the lightweight core directly into your web app or game loop.
 
-**[Open Live Studio (Drop Local GLB / Auto Demo)](https://kevinke93.github.io/hqrender-js/)** · [hqrender.laoke.ai](https://hqrender.laoke.ai/) · [35 mm Lens Refraction](https://kevinke93.github.io/hqrender-js/#lens) · [WatchLab 5078R Demo](https://watchlab.laoke.ai/) · [Developer Blog (Laoke.ai)](https://laoke.ai/) · [中文](https://github.com/KevinKE93/hqrender-js/blob/main/README-zh-CN.md)
+**[Open Live Studio (Drop Local GLB / Auto Demo)](https://hqrender.laoke.ai/)** · [GitHub Pages Mirror](https://kevinke93.github.io/hqrender-js/) · [35 mm Lens Refraction](https://hqrender.laoke.ai/#lens) · [WatchLab 5078R Demo](https://watchlab.laoke.ai/) · [Developer Blog (Laoke.ai)](https://laoke.ai/) · [中文](https://github.com/KevinKE93/hqrender-js/blob/main/README-zh-CN.md)
 
 ## Real-time rendering in 1.1.0
 
@@ -121,7 +121,7 @@ MIT licensed · Zero runtime dependencies · Supports self-contained static GLB/
 
 | Category | Links |
 | --- | --- |
-| **Live Studio** | [GitHub Pages (Live Now)](https://kevinke93.github.io/hqrender-js/) · [hqrender.laoke.ai (Canonical)](https://hqrender.laoke.ai/) · [Integration examples](https://kevinke93.github.io/hqrender-js/integrations.html) · [Offline studio](https://kevinke93.github.io/hqrender-js/studio.html) · [llms.txt](https://kevinke93.github.io/hqrender-js/llms.txt) |
-| **Open Source & Package** | [GitHub](https://github.com/KevinKE93/hqrender-js) · [npm (`hqrender-js`)](https://www.npmjs.com/package/hqrender-js) · [v1.1.0 Release](https://github.com/KevinKE93/hqrender-js/releases/tag/v1.1.0) |
+| **Live Studio** | [hqrender.laoke.ai (Primary)](https://hqrender.laoke.ai/) · [GitHub Pages Mirror](https://kevinke93.github.io/hqrender-js/) · [Integration examples](https://hqrender.laoke.ai/integrations) · [Offline studio](https://hqrender.laoke.ai/studio) · [llms.txt](https://hqrender.laoke.ai/llms.txt) |
+| **Open Source & Package** | [GitHub](https://github.com/KevinKE93/hqrender-js) · [npm (`hqrender-js`)](https://www.npmjs.com/package/hqrender-js) · [Latest Release](https://github.com/KevinKE93/hqrender-js/releases/latest) |
 | **Interactive Showcases** | [WatchLab · Patek Philippe 5078R](https://watchlab.laoke.ai/) · [Overdrive](https://laoke.ai/projects/overdrive/) |
 | **Developer & Credits** | [Laoke.ai (Kevin Ke's Blog)](https://laoke.ai/) · [Projects](https://laoke.ai/projects/) · [X `@keji_laoke_ai`](https://x.com/keji_laoke_ai) · [7heaven](https://github.com/7heaven) & AI collaborators |
