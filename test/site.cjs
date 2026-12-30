@@ -72,7 +72,9 @@ async function pixels(page,bytes) {
 }
 async function picture(page) {
   await frame(page);
-  const png = await page.locator('canvas').screenshot();
+  // Compare only scene pixels. Text, play icons and sliders also change during a demo.
+  const { x,y,width,height } = await page.locator('canvas').boundingBox();
+  const png = await page.screenshot({clip:{x:x+width*.15,y:y+height*.19,width:width*.7,height:height*.62}});
   const sample = await pixels(page,png);
   assert(sample.bright > 18 && sample.dark > 18,'No visible geometry: ' + JSON.stringify(sample));
   return png;
@@ -80,10 +82,16 @@ async function picture(page) {
 function checkLayout(page) {
   return page.evaluate(() => {
     if (document.documentElement.scrollWidth > innerWidth) throw Error('Horizontal overflow at ' + innerWidth);
-    for (const el of document.querySelectorAll('header button,aside select')) {
+    for (const el of document.querySelectorAll('header button,header a,header select,aside select,.tools button,.caption,.timeline,footer a')) {
       if (!el.getClientRects().length) continue;
       const box = el.getBoundingClientRect();
       if (box.right > innerWidth + .5 || box.left < 0) throw Error('Clipped ' + el.outerHTML);
+      if (el.matches('button,a') && el.scrollWidth > el.clientWidth+1) throw Error('Clipped text '+el.textContent);
+    }
+    if (document.querySelector('.caption h1')) {
+      const title = document.querySelector('.caption h1');
+      if (title.scrollWidth > title.clientWidth+1 || title.getBoundingClientRect().right > document.querySelector('.tools').getBoundingClientRect().left)
+        throw Error('Scene title clipped at '+innerWidth);
     }
   });
 }
@@ -97,6 +105,14 @@ async function metadata(page,integrations = false) {
     hrefs:[...document.querySelectorAll('footer a')].map(a => a.getAttribute('href'))
   }));
   assert.deepEqual(hrefs,links);
+  for (const region of ['header','footer']) {
+    for (const url of ['https://laoke.ai/',links[3]]) {
+      assert(await page.isVisible(region+' a[href="'+url+'"]'),region+' missing '+url);
+    }
+  }
+  assert.deepEqual(await page.locator('a[href^="https://"]').evaluateAll(anchors => anchors
+    .filter(a => a.target !== '_blank' || !a.relList.contains('noopener') || !a.relList.contains('noreferrer'))
+    .map(a => a.href)),[]);
   assert.equal(alternate,'./llms.txt');
   assert.equal(url,canonical + (integrations ? 'integrations' : ''));
   assert.equal(meta['og:url'],url);
@@ -123,12 +139,54 @@ async function metadata(page,integrations = false) {
   assert.deepEqual(graph.find(n => n['@type'] === 'FAQPage').mainEntity.map(q => [q.name,q.acceptedAnswer.text]),faq);
 }
 
+async function checkQuality(page) {
+  const canvas = page.locator('canvas');
+  await page.evaluate(() => {
+    const el = document.querySelector('canvas');
+    const samples = document.querySelector('#samples');
+    window.renderHistory = [];
+    window.sampleObserver = new MutationObserver(() => window.renderHistory.push([el.width,el.height,samples.textContent]));
+    window.sampleObserver.observe(samples,{childList:true});
+    document.querySelector('#code').open = true;
+  });
+  await frame(page);
+  const size = await canvas.evaluate(c => [c.width,c.height]);
+  const code = await page.textContent('#snippet');
+  assert.match(code,/samples: 4, maxPixels: (4200000|8400000), occlusion: true/);
+  assert.equal(await page.inputValue('#quality'),'auto');
+  assert.equal(await page.textContent('#samples'),'4× MSAA');
+  await canvas.press('ArrowRight');
+  await frame(page);
+  const {x,y,width,height} = await canvas.boundingBox();
+  await page.mouse.move(x+width/2,y+height/2);
+  await page.mouse.down();
+  await page.mouse.move(x+width*.64,y+height*.55,{steps:5});
+  await frame(page);
+  assert.notEqual(await page.textContent('#snippet'),code);
+  await page.mouse.up();
+  await page.mouse.wheel(0,-120);
+  await frame(page);
+  await canvas.dblclick();
+  await frame(page);
+  assert.equal(await page.textContent('#snippet'),code);
+  const frames = await page.evaluate(() => window.renderHistory);
+  assert(frames.length >= 5);
+  for (const render of frames) assert.deepEqual(render,[...size,'4× MSAA']);
+  await page.evaluate(() => { window.sampleObserver.disconnect(); document.querySelector('#code').open = false; });
+  console.log('Auto quality during keys, drag, zoom and reset:',frames.length,'frames',size,'4× MSAA');
+}
+
 async function run(browser,base,glb,review) {
   const errors = [];
   const page = await browser.newPage({locale:review ? 'zh-CN' : 'en-US',viewport:screen,deviceScaleFactor:1});
+  // Exercise the auto-profile fallback without a device memory hint.
+  if (!review) await page.addInitScript(() => {
+    Object.defineProperty(navigator,'deviceMemory',{value:undefined});
+    Object.defineProperty(navigator,'hardwareConcurrency',{value:4});
+  });
   page.on('console',m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror',e => errors.push(e.message));
-  page.on('requestfailed',r => errors.push(r.url()));
+  page.on('requestfailed',r => errors.push(r.url()+' '+r.failure().errorText));
   page.on('request',r => {
     if (/^https?:/.test(r.url()) && (!r.url().startsWith(base) || r.method() !== 'GET')) errors.push(r.method()+' '+r.url());
   });
@@ -138,7 +196,21 @@ async function run(browser,base,glb,review) {
     await checkLayout(page);
     if (review) await page.screenshot({path:shots+name+'.png'});
   };
-  const scene = name => page.click('[data-scene='+name+']');
+  const scene = async name => {
+    await page.click('[data-scene='+name+']');
+    assert.equal(new URL(page.url()).hash,'#'+name);
+    assert.equal(await page.getAttribute('#demo','aria-pressed'),'false');
+  };
+  const demo = async on => {
+    assert.equal(await page.getAttribute('#demo','aria-pressed'),String(on));
+    assert(await page.isVisible('#demo'));
+    if (on) assert.equal(await page.textContent('#samples'),'4× MSAA');
+  };
+  const startDemo = async () => {
+    await page.click('#demo');
+    await frame(page);
+    await demo(true);
+  };
   const input = key => page.inputValue('#'+key);
   const select = (id,value) => page.selectOption('#'+id,value);
   const slider = (key,value) => page.fill('#'+key,String(value));
@@ -148,6 +220,7 @@ async function run(browser,base,glb,review) {
     await picker.setFiles(file);
     await title(page,file.name);
     await frame(page);
+    assert.equal(new URL(page.url()).hash,'');
   };
   try {
     for (const asset of ['robots.txt','sitemap.xml','llms.txt','og-cover.png','favicon.svg','assets/finishes.png']) {
@@ -172,6 +245,8 @@ async function run(browser,base,glb,review) {
     await metadata(page);
     assert.equal(await page.textContent('h1'),'Desktop speaker');
     await shot('desktop-en-top');
+    await page.setViewportSize({width:320,height:700});
+    await checkLayout(page);
     await page.click('#lang');
     await page.setViewportSize(mobile);
     await shot('mobile-zh');
@@ -183,12 +258,24 @@ async function run(browser,base,glb,review) {
     await page.evaluate(() => window.scrollTo(0,document.body.scrollHeight));
     await shot('desktop-bottom');
     await page.evaluate(() => window.scrollTo(0,0));
-    await page.click('[data-material=ceramic]');
+    await checkQuality(page);
+    await startDemo();
+    await page.waitForSelector('[data-material=brushedSteel][aria-pressed=true]');
     assert(!speaker.equals(await picture(page)));
-    await page.click('#rotate');
+    await demo(true);
+    await page.click('[data-material=ceramic]');
+    await demo(false);
+    assert(!speaker.equals(await picture(page)));
+    await page.focus('canvas');
+    await page.keyboard.press('Space');
     await frame(page);
+    await demo(true);
+    await page.mouse.move(450,400);
+    await page.mouse.down();
+    await page.mouse.move(520,400,{steps:3});
+    await page.mouse.up();
+    await demo(false);
     await page.click('#reset');
-    assert.equal(await page.getAttribute('#rotate','aria-pressed'),'false');
     await page.click('#clear');
     assert.equal(await page.getAttribute('#clear','aria-pressed'),'true');
     await page.click('#clear');
@@ -196,6 +283,16 @@ async function run(browser,base,glb,review) {
     const lens = await picture(page);
     assert.equal(await page.textContent('#triangles'),'153,356');
     await shot('desktop-lens');
+    await startDemo();
+    await page.waitForFunction(() => document.querySelector('#spread').valueAsNumber > 12);
+    assert(!lens.equals(await picture(page)));
+    await demo(true);
+    if (review) {
+      await page.waitForFunction(() => document.querySelector('#spread').valueAsNumber > 98);
+      await page.waitForFunction(() => document.querySelector('#spread').valueAsNumber < 90);
+    }
+    await slider('spread',35);
+    await demo(false);
     await slider('ior',1.9);
     await slider('dispersion',.11);
     await slider('spread',75);
@@ -208,16 +305,38 @@ async function run(browser,base,glb,review) {
     await code("shading:'classic'");
     await select('quality','compact');
     await code("viewerProfile('compact')");
+    await code('samples: 0, maxPixels: 900000, occlusion: false');
     await select('tone','filmic');
     await code('"toneMapping":"filmic"');
-    await select('quality','auto');
+    for (const level of ['balanced','high','auto']) {
+      await select('quality',level);
+      await frame(page);
+      assert.equal(await page.textContent('#samples'),'4× MSAA');
+      await code('samples: 4, maxPixels: ');
+    }
     await scene('orrery');
     await picture(page);
     await select('segments','64');
     await frame(page);
     assert.equal(await page.textContent('#triangles'),'21,848');
+    await startDemo();
+    await page.waitForSelector('[data-material=gold][aria-pressed=true]');
+    await demo(true);
     await scene('arcade');
     await picture(page);
+    await startDemo();
+    assert.equal(await input('look'),'classic');
+    await page.waitForFunction(() => document.querySelector('#look').value === 'fast');
+    assert(Number(await input('seek')) > 1.5);
+    assert.equal(await page.textContent('#paint-mode'),await page.textContent('#look option:checked'));
+    await demo(true);
+    if (review) {
+      await page.waitForFunction(() => document.querySelector('#look').value === 'coated');
+      await page.waitForFunction(() => document.querySelector('#look').value === 'wet' && document.querySelector('#seek').valueAsNumber < 2);
+      await demo(true);
+    }
+    await slider('seek',1);
+    await demo(false);
     for (const look of ['classic','fast','coated','wet']) {
       await select('look',look);
       await code("raceLighting(model.scene, '"+look+"')");
@@ -225,6 +344,7 @@ async function run(browser,base,glb,review) {
     await slider('seek',1.5);
     await page.click('#play');
     await page.waitForFunction(() => document.querySelector('#seek').valueAsNumber > 1.55);
+    assert.equal(await page.textContent('#samples'),'4× MSAA');
     await page.click('#play');
     await page.click('#code summary');
     await load(glb);
@@ -232,6 +352,24 @@ async function run(browser,base,glb,review) {
     await picture(page);
     await page.locator('aside').evaluate(el => el.scrollTop = 0);
     await shot('desktop-local-model');
+    await page.evaluate(() => { document.querySelector('#code').open = true; });
+    await code('loadModel(file)');
+    const camera = async () => JSON.parse((await page.textContent('#snippet')).match(/studio\.setCamera\((.*)\);/)[1]);
+    const initial = await camera();
+    await startDemo();
+    await page.waitForFunction(() => document.querySelector('#rotation').valueAsNumber >= 3);
+    const moved = await camera();
+    assert.notEqual(initial.yaw,moved.yaw);
+    assert.notEqual(initial.pitch,moved.pitch);
+    await page.locator('canvas').press('ArrowRight');
+    await demo(false);
+    await page.locator('canvas').dblclick();
+    await frame(page);
+    assert.deepEqual(await camera(),initial);
+    await startDemo();
+    await page.click('#demo');
+    await demo(false);
+    await page.evaluate(() => { document.querySelector('#code').open = false; });
     const slots = await page.locator('#slot option').evaluateAll(els => els.map(el => el.value));
     const original = await input('roughness');
     await page.click('[data-material=gold]');
@@ -308,13 +446,24 @@ async function run(browser,base,glb,review) {
     await page.setViewportSize(screen);
     await page.click('footer a[href="./integrations.html"]');
     await metadata(page,true);
+    for (const width of [320,390,981,1440]) {
+      await page.setViewportSize({width,height:900});
+      await checkLayout(page);
+    }
     await page.waitForFunction(() => document.querySelector('#lens').width > 300);
     await page.click('.back');
     assert.equal(page.url(),base);
     await page.click('footer a[href="./studio.html"]');
     await page.waitForFunction(() => document.querySelector('#triangles').textContent === '85,546');
+    for (const name of ['lens','arcade','orrery','speaker']) {
+      await page.goto('about:blank');
+      await page.goto(base+'#'+name);
+      await page.waitForSelector('[data-scene='+name+'][aria-pressed=true]');
+      await picture(page);
+      assert.equal(await page.textContent('#samples'),'4× MSAA');
+    }
     assert.deepEqual(errors,[]);
-    console.log(new URL(base).pathname,'4 scenes, GLB/glTF/OBJ/SGL, drop, HDR, materials, PNG/GLB/SGL, languages, SEO, links, 0 errors');
+    console.log(new URL(base).pathname,'4 hashes, 5 auto demos, GLB/glTF/OBJ/SGL, drop, HDR, materials, PNG/GLB/SGL, languages, SEO, links, 0 errors');
   } finally {
     if (errors.length) console.error(errors);
     await page.close();

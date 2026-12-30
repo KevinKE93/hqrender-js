@@ -20,15 +20,26 @@ const result = await build({
 const js = result.outputFiles[0].text;
 const footerCSS = await read('site/footer.css');
 const css = await read('site/site.css') + footerCSS;
+const external = /<a\b(?=[^>]*\bhref="https:\/\/)/g;
+const newTab = '<a target="_blank" rel="noopener noreferrer"';
 const html = (await read('site/index.html'))
-  .replace('<!-- head -->',head()).replace('<!-- guide -->',guide).replace('<!-- footer -->',footer);
+  .replace('<!-- head -->',head()).replace('<!-- guide -->',guide).replace('<!-- footer -->',footer)
+  .replace(external,newTab);
 const integrations = (await read('demo/integrations.html'))
   .replace(/<title>.*?<\/title>/,head(true))
-  .replace('<header>', '<a class="back" href="./">← HQRender.js Studio</a><header>')
+  .replace('<header>', `<header><div class="project-links">
+    <a class="back" href="./">← HQRender.js Studio</a>
+    <a href="https://laoke.ai/">Laoke.ai ↗</a>
+    <a href="https://github.com/KevinKE93/hqrender-js">GitHub ↗</a>
+  </div>`)
   .replace('</body>',footer + '</body>')
+  .replace(external,newTab)
   .replace('</head>',`<style>
     ${footerCSS}
-    .back { display:inline-block; margin-top:14px }
+    header { flex-wrap:wrap; padding-bottom:20px }
+    .project-links { flex-basis:100%; display:flex; gap:16px; margin:6px 0 18px; border-bottom:1px solid #201f1d30 }
+    .back { margin-right:auto }
+    @media (max-width:420px) { .project-links { font-size:12px; gap:8px } }
     .ecosystem { padding-inline:0; margin-top:40px }
     .ecosystem a { color:#424b57 }
     .ecosystem a:hover { color:#161d22 }

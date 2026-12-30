@@ -30,7 +30,9 @@ header { grid-column: 1 / -1; display: flex; align-items: center; justify-conten
 nav { gap: 3px; padding: 4px; background: #141d2a; border-radius: 10px; color: #b8c6d8 }
 nav button { padding: 0 clamp(10px,1vw,18px) }
 button[aria-pressed=true] { background: #203b3d; color: var(--mint) }
-.actions { gap: 12px }
+.actions, .links { gap: 12px }
+.links { display: flex; align-items: center; font-weight: 500 }
+.links a:first-child { padding-block: 8px }
 #open { background: var(--mint); color: #07221f; font-weight: 650; padding: 0 16px; min-height: 39px }
 #open:hover { background: #bcffed }
 .export { border: 1px solid #364458; border-radius: 7px; gap: 0 }
@@ -47,15 +49,21 @@ canvas:active { cursor: grabbing }
 canvas[tabindex="-1"] { cursor: default }
 .caption, .tools, #hint, .timeline { position: absolute }
 .caption, .tools { top: clamp(20px,3.5vh,44px) }
-.caption { left: 3.6%; max-width: calc(95% - 160px); pointer-events: none; text-shadow: 0 2px 10px #090e16aa }
+.caption { left: 3.6%; max-width: calc(93% - 235px); pointer-events: none; text-shadow: 0 2px 10px #090e16aa }
 .caption small { color: var(--mint); font-size: 13px; letter-spacing: .4px }
 h1 { font-weight: 550; font-size: clamp(23px,2vw,34px); letter-spacing: -.6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .tools { right: 3%; gap: 4px; background: #0a121d9c; border-radius: 10px; padding: 4px }
 .tools button { padding: 0; width: 38px }
 .tools svg { width: 20px; height: 20px }
+#demo { width: auto; font-weight: 600; padding: 0 13px; background: #203b3d; color: var(--mint) }
+#demo:hover { background: #2b4d50 }
+#demo[aria-pressed=true] { background: var(--mint); color: #07221f }
+#demo svg { width: 16px; fill: currentColor; stroke: none }
+#demo[aria-pressed=false] path:last-child, #demo[aria-pressed=true] path:first-child { display: none }
+#paint-mode { display: inline-block; color: var(--gold); background: #090e16cf; padding: 3px 9px; border-radius: 5px; margin-top: 6px; font-size: 13px }
 #hint, .timeline { bottom: 4%; left: 50%; transform: translateX(-50%) }
 .timeline { white-space: nowrap }
-#hint { color: #b2c3d6; font-size: 13px; pointer-events: none; max-width: calc(100% - 24px); text-align: center; line-height: 1.4 }
+#hint { color: #b2c3d6; font-size: 13px; pointer-events: none; width: max-content; max-width: calc(100% - 24px); text-align: center; line-height: 1.4 }
 #hint svg { flex-shrink: 0 }
 .timeline { width: min(440px,86%); padding: 10px 18px; gap: 16px; border-radius: 10px; background: #090e16db }
 .timeline output { min-width: 4em; text-align: right }
@@ -115,19 +123,18 @@ th, td { text-align: right; padding: 12px 2px; border-bottom: 1px solid var(--li
 th:first-child, td:first-child { text-align: left }
 th { color: var(--dim); font-weight: 500 }
 .reader small { color: var(--dim); display: block; margin: 12px 0 }
-@media (max-width: 1180px) {
+@media (max-width: 1280px) {
   header { padding: 12px 16px }
   nav button { padding: 0 10px }
   nav svg, .brand small { display: none }
-  .actions { gap: 6px }
+  .actions, .links { gap: 6px }
   .status { gap: 12px; flex-wrap: wrap }
 }
-@media (max-width: 980px) {
+@media (max-width: 1090px) {
   header { display: grid; grid-template-columns: auto auto; row-gap: 10px }
   nav { grid-area: 2 / 1 / 3 / -1 }
   nav button { flex: 1 }
   .status small { width: 100%; justify-content: start }
-  .caption { max-width: calc(95% - 140px) }
 }
 @media (max-width: 780px) {
   #workbench { display: block; height: auto }
@@ -137,6 +144,8 @@ th { color: var(--dim); font-weight: 500 }
   h1 { font-size: 19px }
   .tools button { width: 32px; min-height: 32px }
   .tools svg { width: 17px }
+  .caption { max-width: calc(93% - 185px) }
+  #demo { font-size: 12px; padding: 0 8px; gap: 4px }
   .timeline { padding: 5px 12px; gap: 10px }
   .status { padding: 12px 5%; gap: 6px 15px; font-size: 12px; justify-content: center }
   .status small { justify-content: center; font-size: 12px }
@@ -146,15 +155,17 @@ th { color: var(--dim); font-weight: 500 }
   .reader { padding: 0 6% }
   #notice { width: 90%; text-align: center }
 }
-@media (max-width: 570px) {
-  header { padding: 10px 12px; gap: 9px 3px }
+@media (max-width: 650px) {
+  header { padding: 7px 12px 10px; gap: 7px 10px; grid-template-columns: 1fr 1fr }
+  .brand { justify-self: start }
+  .links { grid-area: 1 / 2; justify-self: end; font-size: 13px }
   .brand { font-size: 16px; gap: 4px }
   .brand img { width: 27px; height: 27px }
   nav { gap: 1px; font-size: 12px; padding: 3px }
   nav button { padding: 0 5px }
-  .actions { gap: 4px; font-size: 12px }
-  #save span, #open svg { display: none }
-  #save { padding: 0 7px }
+  .actions { display: contents; font-size: 13px }
+  #save { flex: 1 }
+  #output { width: 37px; background-position: 13px center,18px center }
   #open { min-height: 36px; padding: 0 9px }
   #lang, #github { width: 26px }
   #github svg { width: 19px }
@@ -162,12 +173,15 @@ th { color: var(--dim); font-weight: 500 }
   .reader table { font-size: 12px }
 }
 @media (max-width: 380px) {
-  .brand img { display: none }
+  .brand img { width: 23px; height: 23px }
   .brand { font-size: 14px }
+  h1 { font-size: 15px }
+  .caption { max-width: calc(93% - 173px) }
+  .tools { gap: 1px }
+  #demo { padding: 0 5px }
   header { padding-inline: 8px }
   nav button { padding: 0 2px; font-size: 11px }
   #open { padding: 0 6px }
-  .actions { gap: 1px }
   .status { gap: 6px 9px }
   select { min-width: 52%; max-width: 57%; font-size: 12px }
 }

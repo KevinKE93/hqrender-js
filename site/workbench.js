@@ -61,6 +61,11 @@ const finishes = {
   gold:'Gold|黄金', brushedSteel:'Brushed steel|拉丝钢', ceramic:'Ceramic|陶瓷',
   leather:'Leather|皮革', glass:'Glass|玻璃', mattePlastic:'Matte plastic|哑光塑料'
 };
+const cycles = {
+  speaker:Object.keys(finishes),
+  orrery:['glass','gold','ceramic','brushedSteel'],
+  arcade:['classic','fast','coated','wet']
+};
 const barrels = { graphite:'Graphite|石墨灰', silver:'Silver|银白', copper:'Copper|赤铜', cobalt:'Cobalt|钴蓝' };
 const colors = { graphite:[.065,.073,.084], silver:[.49,.56,.63], copper:[.64,.27,.115], cobalt:[.037,.088,.255] };
 const titles = {
@@ -84,7 +89,7 @@ function track(key, value) {
   const v = input.valueAsNumber;
   input.style.setProperty('--value', 100 * (v-input.min)/(input.max-input.min) + '%');
   const suffix = { spread:'%', rotation:'°', seek:' s' }[key] || '';
-  document.querySelector('output[for="' + key + '"]').value = v.toFixed(Number(input.step) === 1 ? 0 : key === 'dispersion' ? 3 : 2) + suffix;
+  document.querySelector('output[for="' + key + '"]').value = v.toFixed(key === 'spread' || Number(input.step) === 1 ? 0 : key === 'dispersion' ? 3 : 2) + suffix;
 }
 function sliders(container, ranges, change) {
   for (const [key,[label,min,max,step=.01]] of Object.entries(ranges)) {
@@ -98,11 +103,16 @@ function sliders(container, ranges, change) {
 }
 function start() {
   let studio, defaults, release, model, current, local, filename, surface, rig, look, lensGlass;
-  let lighting, environment, scale, playing = false, spinning = false, clear = false;
-  let frame = 0, last = 0, settle, moving = false, hdrTicket = 0, lost = false;
+  let lighting, environment, scale, playing = false, demo = null, clear = false;
+  let frame = 0, last = 0, playhead = 0, lensProgress = 0, hdrTicket = 0, lost = false;
   const environments = { gallery:createGallery(), studio:null };
   const edits = new Map();
-  const budget = () => viewerProfile($('quality').value);
+  function budget() {
+    const level = $('quality').value;
+    const { maxPixels, samples, occlusion } = viewerProfile(level);
+    return level === 'compact' ? { maxPixels, samples, occlusion }
+      : { maxPixels:Math.max(maxPixels,4_200_000), samples:4, occlusion:true };
+  }
   const raceMode = () => $('look').value === 'auto' ? (budget().samples >= 4 ? 'coated' : 'fast') : $('look').value;
   const isRace = () => current === 'arcade';
   const isLens = () => current === 'lens';
@@ -114,27 +124,36 @@ function start() {
     if (!frame && !document.hidden && !lost) frame = requestAnimationFrame(draw);
   }
   function quality() {
-    const still = budget();
-    studio.setQuality({ ...(moving || playing || spinning ? still.interactionQuality : still),
-      shadowMapSize:rig?.shadowMapSize ?? 0 });
+    studio.setQuality({...budget(),shadowMapSize:rig?.shadowMapSize ?? 0});
     request();
   }
-  function motion() {
-    $('play').textContent = playing ? t('Pause|暂停') : t('Play|播放');
-    $('rotate').setAttribute('aria-pressed',spinning);
-    last = 0;
-    quality();
+  function motionLabels() {
+    $('play').textContent = playing || demo ? t('Pause|暂停') : t('Play|播放');
+    $('demo').setAttribute('aria-pressed',!!demo);
+    $('demo').querySelector('span').textContent = demo ? t('Stop Demo|暂停演示') : t('Auto Demo|自动演示');
+    $('demo').title = t('Toggle demo (Space)|空格键开关演示');
+    $('paint-mode').hidden = !isRace();
+    if (isRace()) $('paint-mode').textContent = $('look').querySelector('[value="'+look+'"]').textContent;
   }
-  function interaction() {
-    moving = true;
-    clearTimeout(settle);
-    settle = setTimeout(() => { moving = false; quality(); }, 160);
-    quality();
+  function stopDemo() {
+    if (!demo) return;
+    demo = null;
+    motionLabels();
+  }
+  function toggleDemo() {
+    if (demo) return stopDemo();
+    playing = false;
+    last = 0;
+    demo = { elapsed:0, camera:studio.getSettings().camera, rotation:lighting.rotation,
+      start:playhead, phase:Math.acos(1-number('spread')/50), step:-1 };
+    if (isLens()) demo.framing = lensFraming(demo.camera);
+    motionLabels();
+    request();
   }
   function view(patch) {
-    if (spinning) { spinning = false; motion(); }
+    stopDemo();
     studio.setCamera(patch);
-    interaction();
+    request();
   }
   function aspect(w,h) {
     const width = current === 'speaker' ? 1.36 : isLens() ? 1.02 + number('spread')*.004 : 1;
@@ -149,32 +168,83 @@ function start() {
     scale = next;
     request();
   }
+  function lensCamera() {
+    const camera = model.camera(lensProgress);
+    camera.distance *= 1.15 - .15*lensProgress;
+    return camera;
+  }
+  function lensFraming(camera) {
+    const base = lensCamera();
+    return {yaw:camera.yaw-base.yaw,pitch:camera.pitch-base.pitch,zoom:camera.distance/(base.distance*scale)};
+  }
+  // Preserve the user's framing when taking over the animated lens with the slider.
+  function moveLens(value,framing,turn = 0) {
+    track('spread',value);
+    spread();
+    const camera = lensCamera();
+    scale = aspect(canvas.clientWidth,canvas.clientHeight);
+    camera.distance *= scale*framing.zoom;
+    camera.yaw += framing.yaw + turn;
+    camera.pitch = Math.max(-89,Math.min(89,camera.pitch+framing.pitch));
+    studio.setCamera(camera);
+  }
   function frameModel() {
     scale = 1;
     if (!isRace()) {
-      const camera = isLens() ? model.camera(number('spread')/100) : model.camera;
-      studio.setCamera({roll:0,...camera,distance:camera.distance * (isLens() ? 1.15 - .0015*number('spread') : 1)});
+      const camera = isLens() ? lensCamera() : model.camera;
+      studio.setCamera({roll:0,...camera});
       release?.();
       release = orbit(canvas,studio,view,{minDistance:camera.distance/4,maxDistance:camera.distance*6});
     }
     resize();
   }
   function resetView() {
-    spinning = playing = false;
-    if (isRace()) track('seek',0);
+    stopDemo();
+    playing = false;
+    if (isRace()) track('seek',playhead = 0);
     frameModel();
-    motion();
+    motionLabels();
+  }
+  function animate(dt) {
+    const time = demo.elapsed += dt;
+    const cycle = cycles[current];
+    if (cycle) {
+      const step = Math.floor(time/(isRace() ? 2 : 2.2)) % cycle.length;
+      if (demo.step !== step) {
+        demo.step = step;
+        if (isRace()) {
+          $('look').value = cycle[step];
+          if (look !== cycle[step]) changePaint();
+        } else if (preset() !== cycle[step]) choose(cycle[step]);
+      }
+    }
+    if (isRace()) {
+      track('seek',playhead = (demo.start+time)%6);
+      return;
+    }
+    const {yaw,pitch} = demo.camera;
+    if (isLens()) {
+      moveLens(50*(1-Math.cos(demo.phase+time*Math.PI/4)),demo.framing,14*Math.sin(.65*time));
+    } else {
+      const localMode = current === 'local';
+      studio.setCamera({ yaw:(yaw + time*(localMode ? 16 : 24))%360,
+        pitch:localMode ? Math.max(-89,Math.min(89,pitch+7*Math.sin(.55*time))) : pitch });
+    }
+    const turn = isLens() ? 18*Math.sin(.7*time) : time*10;
+    lighting.rotation = (demo.rotation+turn+540)%360-180;
+    studio.setLighting({rotation:lighting.rotation});
+    if (number('rotation') !== Math.round(lighting.rotation)) track('rotation',lighting.rotation);
   }
   function draw(now) {
     frame = 0;
     if (lost) return;
-    const dt = last ? Math.min(.1,(now-last)/1000) : 0;
+    const dt = last ? Math.min(.5,(now-last)/1000) : 0;
     last = now;
-    if (spinning) studio.setCamera({yaw:(studio.getSettings().camera.yaw + dt*18)%360});
+    if (demo) animate(dt);
     if (isRace()) {
       if (playing) {
-        track('seek',Math.min(6,number('seek')+dt));
-        if (number('seek') >= 6) { playing = false; motion(); }
+        track('seek',playhead = Math.min(6,playhead+dt));
+        if (playhead >= 6) { playing = false; motionLabels(); }
       }
       const { camera, traffic } = model.pose(number('seek')*60);
       studio.setCamera(camera);
@@ -186,7 +256,7 @@ function start() {
     $('triangles').textContent = stats.triangles.toLocaleString('en-US');
     $('samples').textContent = stats.samples ? stats.samples + '× MSAA' : t('AA off|抗锯齿关');
     if ($('code').open) snippet();
-    if (playing || spinning) request();
+    if (playing || demo) request();
   }
   function snippet() {
     const { camera, shading, ibl, quality, lighting:{environment:map,...light} } = studio.getSettings();
@@ -207,7 +277,8 @@ function start() {
     else lines.push("import { createOrrery } from './examples/orrery.js';",
       `const model = createOrrery(materialPreset('glass'), ${$('segments').value});`,
       "model.scene.parts = model.scene.parts.filter(p => p.id !== 'sweep');");
-    lines.push(`const studio = createStudio(canvas, { ...viewerProfile('${$('quality').value}'), shading:'${shading}', ibl:'${ibl}', shadowMapSize:${quality.shadowMapSize} });`,
+    lines.push(`const studio = createStudio(canvas, { ...viewerProfile('${$('quality').value}'), shading:'${shading}', ibl:'${ibl}',`,
+      `  samples: ${quality.samples}, maxPixels: ${quality.maxPixels}, occlusion: ${quality.occlusion}, shadowMapSize: ${quality.shadowMapSize} });`,
       'studio.setScene(model.scene);');
     for (const [name,edit] of edits) lines.push(`studio.setMaterial(${json(name)}, ${json(edit.patch)});`);
     if (isLens()) lines.push(`studio.setMaterial('glass', { refraction:${json(lensGlass)} });`,
@@ -224,7 +295,7 @@ function start() {
     const localMode = current === 'local';
     $('category').textContent = localMode ? local.format.toUpperCase() + t(' · Local| · 本地模型') : t(titles[current][0]);
     canvas.ariaLabel = document.querySelector('h1').textContent = localMode ? filename : t(titles[current][1]);
-    $('play').textContent = playing ? t('Pause|暂停') : t('Play|播放');
+    motionLabels();
     if (!isRace()) {
       const palette = isLens() ? barrels : finishes;
       $('finish').textContent = preset() ? t(palette[preset()]) : t('Original|原材质');
@@ -257,8 +328,8 @@ function start() {
       albedo:null,normalMap:null,metallicRoughnessMap:null,occlusionMap:null,emissiveMap:null },name);
   }
   function spread() {
-    track('spread',number('spread'));
-    for (const [id,pose] of Object.entries(model.pose(number('spread')/100))) studio.setTransform(id,pose);
+    lensProgress = number('spread')/100;
+    for (const [id,pose] of Object.entries(model.pose(lensProgress))) studio.setTransform(id,pose);
   }
   function applyScene() {
     studio.setScene(model.scene);
@@ -284,7 +355,7 @@ function start() {
     if (!preloaded) applyScene();
     frameModel();
     if (keepView) studio.setCamera(previous.camera);
-    motion();
+    quality();
   }
   function globe() {
     const obj = createOrrery(materialPreset('glass'),Number($('segments').value));
@@ -292,29 +363,33 @@ function start() {
     obj.camera = {...obj.camera,fov:31,target:[0,.95,0]};
     return obj;
   }
-  function select(name, preserveTime = false, preloaded = false) {
+  function changePaint() {
+    model = createArcade();
+    look = raceMode();
+    rig = raceLighting(model.scene,look);
+    lighting = {...lighting,fill:1,rim:1,shadowStrength:.78,groundReflection:null,toneMapping:'classic',...rig.lighting};
+    track('reflection',lighting.reflection);
+    $('shading').value = rig.shading;
+    $('tone').value = lighting.toneMapping;
+    rebuild();
+    labels();
+  }
+  function select(name, preloaded = false) {
     cancelLoad();
     hdrTicket++;
     notice('');
-    clearTimeout(settle);
-    moving = spinning = false;
-    if (!preserveTime) {
-      playing = false;
-      track('seek',0);
-      track('spread',0);
-      $('look').value = 'auto';
-    }
+    stopDemo();
+    playing = false;
+    track('seek',playhead = 0);
+    track('spread',0);
+    $('look').value = 'auto';
     current = name;
+    if (name === 'local' && location.hash) history.replaceState(history.state,'',location.pathname + location.search);
     edits.clear();
     lensGlass = rig = null;
     const race = isRace(), lens = isLens();
     let setup = {};
-    if (race) {
-      model = createArcade();
-      look = raceMode();
-      rig = raceLighting(model.scene,look);
-      setup = rig.lighting;
-    } else if (name === 'speaker') {
+    if (name === 'speaker') {
       model = { scene:createSpeaker(materialPreset('gold')),
         camera:{target:[0,-4,2],distance:460,yaw:29,pitch:20,fov:18} };
       setup = {rotation:-4,key:.95,fill:.53,rim:.63,ambient:1.1,diffuse:.95,specular:.88,reflection:1.08};
@@ -326,12 +401,11 @@ function start() {
       lensGlass = {backZ,ior:1.52,thicknessScale:1,transmission:.98,reflection:1,dispersion:.05};
       setup = {key:.4,fill:.4,rim:.4,reflectionCompression:.8};
     } else if (name === 'orrery') model = globe();
-    else model = local;
+    else if (name === 'local') model = local;
     surface = lens ? 'barrel' : shell() ? 'shell' : $('slot').value;
     $('surface').hidden = race;
     $('paint').hidden = $('drive').hidden = !race;
     $('hint').hidden = race || lens;
-    $('rotate').hidden = race;
     $('explode').hidden = !lens;
     $('segments').closest('label').hidden = name !== 'orrery';
     $('slot').closest('label').hidden = name !== 'local' || $('slot').length < 2;
@@ -341,17 +415,17 @@ function start() {
     $('swatches').replaceChildren(...Object.keys(lens ? barrels : finishes).map(key => {
       const btn = document.createElement('button');
       btn.dataset.material = key;
-      btn.onclick = () => choose(key);
+      btn.onclick = () => { stopDemo(); choose(key); };
       return btn;
     }));
     lighting = {ambient:1,diffuse:1,specular:1,reflection:1,rotation:0,exposure:1,toneMapping:'classic',...setup};
     for (const key in lightRanges) track(key,lighting[key]);
-    $('shading').value = rig?.shading ?? 'cook-torrance';
-    $('tone').value = lighting.toneMapping;
     $('environment').value = environment = race ? 'studio' : 'gallery';
+    if (race) return changePaint();
+    $('shading').value = 'cook-torrance';
+    $('tone').value = lighting.toneMapping;
     rebuild(false,preloaded);
-    if (!race) showSurface();
-    else labels();
+    showSurface();
   }
   const fail = error => notice(error.message);
   async function openHDR(file) {
@@ -380,10 +454,10 @@ function start() {
     filename = file;
     $('slot').replaceChildren(...ids.map(id => new Option(next.materialNames[id] || id,id)));
     document.querySelector('[data-scene=local]').hidden = false;
-    select('local',false,true);
+    select('local',true);
   },fail,openHDR);
   $('hdr').onchange = () => { openHDR($('hdr').files[0]); $('hdr').value = ''; };
-  $('open').onclick = () => $('file').click();
+  $('open').onclick = () => { stopDemo(); $('file').click(); };
   $('slot').onchange = () => { surface = $('slot').value; showSurface(); };
   $('original').onclick = () => { edits.delete(surface); applyScene(); showSurface(); };
   $('environment').onchange = () => {
@@ -402,10 +476,19 @@ function start() {
     request();
   };
   $('segments').onchange = () => { model = globe(); applyScene(); };
-  $('look').onchange = () => select('arcade',true);
-  $('quality').onchange = () => isRace() && look !== raceMode() ? select('arcade',true) : quality();
+  $('look').onchange = () => { stopDemo(); changePaint(); };
+  $('quality').onchange = () => isRace() && look !== raceMode() ? changePaint() : quality();
   $('reset').onclick = resetView;
-  $('rotate').onclick = () => { spinning = !spinning; motion(); };
+  $('demo').onclick = toggleDemo;
+  canvas.addEventListener('pointerdown',stopDemo);
+  canvas.ondblclick = resetView;
+  document.addEventListener('keydown',event => {
+    if (event.code !== 'Space' || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
+      event.target.isContentEditable || event.target.closest('button, input, select, textarea, summary, a')) return;
+    event.preventDefault();
+    toggleDemo();
+  });
+  document.querySelector('aside').addEventListener('input',stopDemo,true);
   $('clear').onclick = () => {
     clear = !clear;
     $('clear').setAttribute('aria-pressed',clear);
@@ -413,16 +496,35 @@ function start() {
     studio.setLighting({background:background()});
     request();
   };
-  $('spread').oninput = () => { spread(); resetView(); interaction(); };
-  $('play').onclick = () => {
-    if (number('seek') >= 6) track('seek',0);
-    playing = !playing;
-    motion();
+  $('spread').oninput = () => {
+    stopDemo();
+    moveLens(number('spread'),lensFraming(studio.getSettings().camera));
+    request();
   };
-  $('seek').oninput = () => { track('seek',number('seek')); request(); };
+  $('play').onclick = () => {
+    if (demo) return stopDemo();
+    if (playhead >= 6) track('seek',playhead = 0);
+    playing = !playing;
+    last = 0;
+    motionLabels();
+    request();
+  };
+  $('seek').oninput = () => { stopDemo(); track('seek',playhead = number('seek')); request(); };
   $('code').ontoggle = request;
   $('lang').onclick = () => { zh = !zh; translate(); labels(); };
-  for (const btn of document.querySelectorAll('[data-scene]')) btn.onclick = () => select(btn.dataset.scene);
+  function sharedScene() {
+    const name = location.hash.slice(1);
+    return Object.hasOwn(titles,name) ? name : null;
+  }
+  for (const btn of document.querySelectorAll('[data-scene]')) btn.onclick = () => {
+    const name = btn.dataset.scene;
+    select(name);
+    if (name !== 'local') history.replaceState(history.state,'','#'+name);
+  };
+  window.addEventListener('hashchange',() => {
+    const name = sharedScene();
+    if (name && name !== current) select(name);
+  });
   sliders('light-sliders',lightRanges,key => {
     lighting[key] = number(key);
     studio.setLighting({[key]:lighting[key]});
@@ -476,19 +578,18 @@ function start() {
     finally { $('save').disabled = false; }
   };
   document.onvisibilitychange = () => {
-    if (document.hidden) { playing = spinning = false; motion(); }
+    if (document.hidden) { playing = false; stopDemo(); motionLabels(); }
     else request();
   };
-  canvas.addEventListener('webglcontextlost',() => { lost = true; playing = spinning = false; });
-  canvas.addEventListener('webglcontextrestored',() => { lost = false; motion(); resize(); });
+  canvas.addEventListener('webglcontextlost',() => { lost = true; playing = false; stopDemo(); });
+  canvas.addEventListener('webglcontextrestored',() => { lost = false; motionLabels(); resize(); });
   const observer = new ResizeObserver(resize);
   translate();
-  select('speaker');
+  select(sharedScene() ?? 'speaker');
   observer.observe(canvas);
   window.addEventListener('pagehide',event => {
     if (event.persisted) return;
     hdrTicket++;
-    clearTimeout(settle);
     cancelAnimationFrame(frame);
     release?.();
     observer.disconnect();
