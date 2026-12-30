@@ -112,26 +112,26 @@ export const guide = `
   <img src="./assets/finishes.png" loading="lazy" alt="Gold, brushed steel, ceramic, leather, glass and matte plastic speaker finishes">
   <div class="pair">
     <div>
-      <h3 data-zh="光照与折射">Lighting and transmission</h3>
+      <h3 data-zh="1.1.0 物理光照与折射">1.1.0 physical lighting &amp; optics</h3>
       <small data-zh="RX 6900 XT · 4× MSAA · 每帧 GPU 耗时中位数（毫秒）">RX 6900 XT · 4× MSAA · Median GPU ms per frame</small>
-      <table><thead><tr><th data-zh="场景">Scene</th><th>1.0.1</th><th>1.1.0</th><th>Three.js r188</th></tr></thead>
-        <tbody><tr><td data-zh="33 辆车，直射光">33 cars, direct</td><td>0.723</td><td>0.791</td><td>0.510</td></tr>
-        <tr><td data-zh="几何体，PBR">Shapes, PBR</td><td>0.272</td><td>0.328</td><td>0.350</td></tr>
-        <tr><td data-zh="镜头，透射">Lens, transmission</td><td>0.275</td><td>0.422</td><td>0.587</td></tr></tbody>
+      <table><thead><tr><th data-zh="场景">Scene</th><th>HQRender.js 1.1.0</th><th>Three.js r188</th></tr></thead>
+        <tbody><tr><td data-zh="几何体（PBR）">Shapes (PBR)</td><td><b>0.328</b></td><td>0.350</td></tr>
+        <tr><td data-zh="35mm 镜头（折射 / 透射）">Lens (refraction / transmission)</td><td><b>0.422</b></td><td>0.587</td></tr>
+        <tr><td data-zh="33 辆移动赛车（直射光）">33 moving cars (direct)</td><td>0.791</td><td><b>0.510</b></td></tr></tbody>
       </table>
-      <small data-zh="1.0.1 使用经典光照和透明玻璃，各列渲染步骤不同。">1.0.1 uses classic lighting and alpha glass. Rendering passes differ.</small>
-      <a href="${repo}/blob/main/benchmarks/PBR.md" data-zh="光照测试方法与数据 ↗">Lighting methodology ↗</a>
+      <small data-zh="两款引擎光照与透射步骤不同，33 辆赛车场景 Three.js 手动实例化更快。">Rendering passes differ; manually instanced Three.js leads the 33-car race.</small>
+      <a href="${repo}/blob/main/benchmarks/PBR.md" data-zh="1.1.0 物理光照实测方法 ↗">1.1.0 lighting methodology ↗</a>
     </div>
     <div>
-      <h3 data-zh="镜头旋转与换背景">Orbit and backdrop</h3>
-      <small data-zh="RX 6900 XT · 1600 × 1200 · 每帧 GPU 耗时中位数（毫秒）">RX 6900 XT · 1600 × 1200 · Median GPU ms per frame</small>
-      <table><thead><tr><th data-zh="渲染器">Renderer</th><th data-zh="旋转">Orbit</th><th data-zh="换背景">Backdrop</th></tr></thead>
-        <tbody><tr><td>HQRender.js 1.0</td><td>0.173</td><td>0.021</td></tr>
-        <tr><td>HQRender.js alpha.6</td><td>0.184</td><td>0.184</td></tr>
-        <tr><td data-zh="Three.js 0.188 直射光">Three.js 0.188 direct</td><td>0.109</td><td>0.104</td></tr></tbody>
+      <h3 data-zh="体积、启动与交互效率">Bundle, startup &amp; interaction</h3>
+      <small data-zh="同一 5.08 MB GLB 镜头 · RX 6900 XT · Edge 159 中位数">Same 5.08 MB GLB lens · RX 6900 XT · Edge 159 medians</small>
+      <table><thead><tr><th data-zh="测试项目">Workload</th><th>HQRender.js 1.1.0</th><th>Three.js r188</th></tr></thead>
+        <tbody><tr><td data-zh="查看器 JS（压缩 + gzip）">Viewer JS (min + gzip)</td><td><b>36.4 kB</b></td><td>164.2 kB</td></tr>
+        <tr><td data-zh="换背景 GPU 耗时">Backdrop change (GPU)</td><td><b>0.021 ms</b></td><td>0.104 ms</td></tr>
+        <tr><td data-zh="旋转主线程提交">Orbit main-thread submit</td><td><b>16.7 µs</b></td><td>54.2 µs</td></tr></tbody>
       </table>
-      <small data-zh="换背景时 1.0 复用前景，其余两组重绘场景。结果随硬件和驱动变化。">1.0 reused the foreground. The other two redrew the scene. Results vary by GPU and driver.</small>
-      <a href="${repo}/blob/main/benchmarks/FRAMES.md" data-zh="帧耗时实测与源码 ↗">Frame measurements ↗</a>
+      <small data-zh="渲染核心仅 22.1 kB gzip；换背景复用前景，完整同步旋转帧 Three.js 更快（0.171 vs 0.229 ms）。">Core is 22.1 kB gzip; backdrop edits reuse the foreground, while Three.js leads full synced orbit frames (0.171 vs 0.229 ms).</small>
+      <a href="${repo}/blob/main/benchmarks/FRAMES.md" data-zh="完整帧耗时实测与源码 ↗">Frame measurements &amp; scripts ↗</a>
     </div>
   </div>
 </section>
