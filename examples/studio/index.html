@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'%3E%3Cg stroke='%2394edd5' stroke-width='2' fill='none'%3E%3Ccircle r='16'/%3E%3Cellipse rx='13' ry='7' transform='rotate(-43)'/%3E%3C/g%3E%3Ccircle r='4' fill='%23f3c87b'/%3E%3C/svg%3E">
   <title>HQRender.js · Scene studio</title>
   <link rel="stylesheet" href="./studio.css">
 </head>
@@ -29,16 +30,23 @@
       Arcade
     </button>
   </nav>
-  <button id="reset" title="Reset this scene and camera">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 2 8"/></svg>
-    Reset
-  </button>
+  <div class="files">
+    <input id="file" type="file" accept=".glb,.gltf,.obj,.sgl" hidden>
+    <button id="open" title="Open a local GLB, glTF, OBJ or SGL">Open model</button>
+    <button id="png" title="Export transparent PNG">↓ PNG</button>
+    <button id="reset" title="Reset this scene and camera">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 2 8"/></svg>
+      Reset
+    </button>
+  </div>
 </header>
+<div id="drop" hidden>Drop a model to render locally</div>
 <main>
   <section class="preview" aria-label="Live preview">
     <div class="stage">
       <canvas tabindex="0" aria-label="3D scene" aria-describedby="hint"></canvas>
       <span id="hint"></span>
+      <p id="feedback" role="status" hidden></p>
       <p id="message" role="alert" hidden></p>
     </div>
     <footer aria-label="Latest render">

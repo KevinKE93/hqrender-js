@@ -1,8 +1,11 @@
 import { createStudio, materialPreset } from '../../src/index.js';
 import { viewerProfile } from '../../src/viewer.js';
 import { orbit } from '../../src/controls.js';
+import { captureImage } from '../../src/capture.js';
+import { download, localFiles } from './files.js';
 import { createSpeaker } from '../finishes.js';
 import { createGallery } from '../lighting.js';
+import { dusk } from './dusk.js';
 import { createOrrery } from '../orrery.js';
 import { createArcade } from '../arcade.js';
 import { raceLighting, followTraffic } from '../race-lighting.js';
@@ -19,21 +22,6 @@ const scenes = {
     lighting: { rotation: 0, key: 1, fill: 1, rim: 1, ambient: 1, diffuse: 1, specular: 1, reflection: .16 } }
 };
 
-// Local HDR panoramas. Generate the second rig only if the user selects it.
-function dusk() {
-  const map = createGallery();
-  const { data, width, height } = map;
-  for (let y = 0, i = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const sky = Math.exp(-(((y + .5) / height - .54) ** 2) * 180);
-    const side = Math.max(0, Math.sin((x + .5) / width * Math.PI * 2));
-    data[i] = data[i] * (.1 + side * 2) + sky * 1.8;
-    data[i+1] = data[i+1] * (.18 + side * .32) + sky * .28;
-    data[i+2] = data[i+2] * (1.4 - side * 1.26) + sky * .11;
-    i += 3;
-  }
-  return map;
-}
-
 function message(text) {
   $('#message').textContent = text;
   $('#message').hidden = !text;
@@ -41,7 +29,7 @@ function message(text) {
 }
 
 function start() {
-  let studio, rig;
+  let studio, rig, local;
   const look = $('#look');
   const raceMode = () => look.value==='auto' ? (budget.samples>=4 ? 'coated' : 'fast') : look.value;
   const environments = { gallery: createGallery(), studio: null };
@@ -144,6 +132,9 @@ function start() {
     code.push('studio.setScene(scene);');
     if (race) {
       code.push('for (const p of scene.parts) {', '  if (p.car >= 0) studio.setTransform(p.id, traffic[p.car]);', '}');
+    } else if (local) {
+      code.splice(code.length - 1, 0, 'const model = await loadModel(file);', 'const scene = model.scene;');
+      code.push('studio.setCamera(' + JSON.stringify(studio.getSettings().camera) + ');');
     } else code.push("studio.setMaterial('shell',\n  materialPreset('" + material + "'));");
     const environmentsCode = { gallery: 'createGallery()', dusk: 'dusk()', studio: 'null' };
     code.push('studio.setLighting({', '  environment: ' + environmentsCode[$('#environment').value] + ',');
@@ -171,6 +162,8 @@ function start() {
   }
 
   function select(name, keepTime=false) {
+    cancelLoad();
+    $('#feedback').hidden = true;
     const previousCamera = keepTime && !race ? studio.getSettings().camera : null;
     const previousScale = aspectScale;
     const previousLighting = keepTime ? Object.fromEntries(controls.map(k => [k, $('#' + k).valueAsNumber])) : {};
@@ -181,6 +174,7 @@ function start() {
     releaseOrbit?.();
     releaseOrbit = null;
     studio?.dispose();
+    if (name !== 'local') { local?.dispose(); local = null; }
     current = name;
     const scene = scenes[name];
     if (!keepTime) material = scene.material;
@@ -195,7 +189,7 @@ function start() {
     $('h1').textContent = scene.title;
     $('#mesh').hidden = name !== 'orrery';
     $('#drive').hidden = !race;
-    $('#surface').hidden = !!race;
+    $('#surface').hidden = !!race || !!local;
     if (!keepTime) {
       $('#segments').value = '128';
       $('#environment').value = race ? 'studio' : 'gallery';
@@ -216,7 +210,10 @@ function start() {
       studio.setScene(race.scene);
     } else {
       let camera;
-      if (name === 'speaker') {
+      if (local) {
+        studio.setScene(local.scene);
+        camera = local.camera;
+      } else if (name === 'speaker') {
         studio.setScene(createSpeaker(materialPreset(material)));
         camera = { target: [0,-4,2], distance: 470, yaw: 29, pitch: 20, fov: 18 };
       } else camera = globe();
@@ -231,6 +228,28 @@ function start() {
     resize();
   }
 
+  function feedback(error) {
+    $('#feedback').textContent = error.message;
+    $('#feedback').hidden = false;
+  }
+  const cancelLoad = localFiles($('#file'), $('#drop'), (model, title) => {
+    // Check GPU resources before relinquishing the previous scene.
+    studio.setScene(model.scene);
+    local?.dispose();
+    local = model;
+    scenes.local = { title, category: model.format.toUpperCase() + ' / Local', lighting: scenes.speaker.lighting };
+    select('local');
+  }, feedback);
+  $('#open').onclick = () => $('#file').click();
+  $('#png').onclick = async () => {
+    $('#png').disabled = true;
+    $('#feedback').hidden = true;
+    try {
+      const image = await captureImage(studio, { background: 'transparent' });
+      download(image, 'hqrender.png');
+    } catch (error) { feedback(error); }
+    finally { $('#png').disabled = false; }
+  };
   for (const key of controls) {
     const label = document.createElement('label');
     label.textContent = key[0].toUpperCase() + key.slice(1);
@@ -313,6 +332,7 @@ function start() {
     observer.disconnect();
     releaseOrbit?.();
     studio.dispose();
+    local?.dispose();
   });
 }
 

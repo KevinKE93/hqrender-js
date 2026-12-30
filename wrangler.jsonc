@@ -1,0 +1,13 @@
+{
+  "name": "hqrender-site",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "assets": {
+    "directory": "./dist/site",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  "routes": [
+    { "pattern": "hqrender.laoke.ai", "custom_domain": true }
+  ]
+}

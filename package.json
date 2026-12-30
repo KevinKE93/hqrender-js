@@ -5,7 +5,7 @@
     "registry": "https://registry.npmjs.org/",
     "access": "public"
   },
-  "homepage": "https://github.com/KevinKE93/hqrender-js#readme",
+  "homepage": "https://hqrender.laoke.ai/",
   "bugs": "https://github.com/KevinKE93/hqrender-js/issues",
   "keywords": ["webgl2", "3d", "renderer", "gltf", "glb", "hdr", "product-viewer", "3d-product-configurator", "pbr", "instancing", "ecommerce"],
   "type": "module",
@@ -57,6 +57,8 @@
   ],
   "scripts": {
     "build:demo": "node scripts/demo.mjs",
+    "build:site": "node scripts/site.mjs",
+    "test:site": "npm run build:site && node test/site.cjs",
     "build:sdk": "node scripts/sdk.mjs",
     "test:package": "npm run build:sdk && node test/package.mjs",
     "test": "node --test test/*.test.mjs",
