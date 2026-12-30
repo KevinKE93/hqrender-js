@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# LLM SDK reference: https://hqrender.laoke.ai/llms.txt
+Sitemap: https://hqrender.laoke.ai/sitemap.xml

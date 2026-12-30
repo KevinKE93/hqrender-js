@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>HQRender.js · WebGL 2 product viewer and 3D rendering studio</title>
+  <meta name="description" content="Open GLB, glTF, OBJ and SGL locally, adjust HDR lighting and PBR materials, and export transparent 4K PNGs. A lightweight, zero-dependency WebGL 2 renderer for JavaScript.">
+  <meta name="keywords" content="HQRender.js, WebGL 2, GLB viewer, glTF, PBR, HDR, 3D product rendering, transparent PNG, 三维模型预览, 商品渲染">
+  <meta name="author" content="Kevin Ke (KevinKE93)">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@keji_laoke_ai">
+  <meta name="twitter:creator" content="@keji_laoke_ai">
+  <meta name="twitter:title" content="HQRender.js · WebGL 2 product viewer and 3D rendering studio">
+  <meta name="twitter:description" content="Open GLB, glTF, OBJ and SGL locally, adjust HDR lighting and PBR materials, and export transparent 4K PNGs. A lightweight, zero-dependency WebGL 2 renderer for JavaScript.">
+  <meta name="twitter:image" content="https://hqrender.laoke.ai/og-cover.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HQRender.js">
+  <meta property="og:title" content="HQRender.js · WebGL 2 product viewer and 3D rendering studio">
+  <meta property="og:description" content="Open GLB, glTF, OBJ and SGL locally, adjust HDR lighting and PBR materials, and export transparent 4K PNGs. A lightweight, zero-dependency WebGL 2 renderer for JavaScript.">
+  <meta property="og:url" content="https://hqrender.laoke.ai/">
+  <meta property="og:image" content="https://hqrender.laoke.ai/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="HQRender.js · A 35 mm lens rendered in WebGL 2">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <link rel="canonical" href="https://hqrender.laoke.ai/">
+  <link rel="icon" href="./favicon.svg">
+  <link rel="alternate" type="text/plain" href="./llms.txt" title="HQRender.js LLM SDK Reference">
+  <script id="schema" type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"HQRender.js","url":"https://hqrender.laoke.ai/","description":"Open GLB, glTF, OBJ and SGL locally, adjust HDR lighting and PBR materials, and export transparent 4K PNGs. A lightweight, zero-dependency WebGL 2 renderer for JavaScript.","author":{"@type":"Person","name":"Kevin Ke","alternateName":"KevinKE93","url":"https://laoke.ai/","sameAs":["https://github.com/KevinKE93","https://x.com/keji_laoke_ai"]},"license":"https://github.com/KevinKE93/hqrender-js/blob/main/LICENSE","softwareVersion":"1.1.1","applicationCategory":"DesignApplication","operatingSystem":"Web Browser","screenshot":"https://hqrender.laoke.ai/og-cover.png","featureList":["22.1 kB gzip zero-dependency WebGL 2 core","Local GLB, glTF, OBJ and SGL preview without server uploads","Cook-Torrance direct lighting, GGX HDR reflections, clearcoat and two-interface lens refraction","4K transparent PNG, JPEG, WebP, GLB and SGL export","Built-in llms.txt reference for AI coding assistants"],"sameAs":["https://github.com/KevinKE93/hqrender-js","https://www.npmjs.com/package/hqrender-js","https://kevinke93.github.io/hqrender-js/"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},{"@type":"SoftwareSourceCode","name":"HQRender.js","version":"1.1.1","url":"https://hqrender.laoke.ai/","license":"https://github.com/KevinKE93/hqrender-js/blob/main/LICENSE","codeRepository":"https://github.com/KevinKE93/hqrender-js","programmingLanguage":["JavaScript","TypeScript","GLSL"],"sameAs":["https://www.npmjs.com/package/hqrender-js","https://kevinke93.github.io/hqrender-js/"],"author":{"@type":"Person","name":"Kevin Ke","alternateName":"KevinKE93","url":"https://laoke.ai/","sameAs":["https://github.com/KevinKE93","https://x.com/keji_laoke_ai"]}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Which files can I open?","acceptedAnswer":{"@type":"Answer","text":"Open GLB, self-contained glTF, OBJ or SGL. Use GLB to keep textures with the model. Drop a 2:1 Radiance HDR panorama to change the lighting."}},{"@type":"Question","name":"Where do my files go?","acceptedAnswer":{"@type":"Answer","text":"Your browser reads and renders files on your device using WebGL 2. Models and HDR images are never uploaded."}},{"@type":"Question","name":"How does HQRender.js compare with Three.js?","acceptedAnswer":{"@type":"Answer","text":"HQRender.js focuses on product views, materials and stills. Three.js has a wider scene graph, animation system and ecosystem. Choose based on the scene you need."}},{"@type":"Question","name":"How do I use an AI coding assistant?","acceptedAnswer":{"@type":"Answer","text":"Install hqrender-js and ask Claude Code, Codex or Cursor to read node_modules/hqrender-js/llms.txt before implementing the viewer."}},{"@type":"Question","name":"Can I use it commercially?","acceptedAnswer":{"@type":"Answer","text":"HQRender.js is MIT licensed. Keep the copyright and license notice when distributing copies or substantial portions of the software."}}]}]}</script>
+  <link rel="stylesheet" href="./assets/site.css">
+</head>
+<body>
+<main>
+  <div id="workbench">
+    <header>
+      <a class="brand" href="./"><img src="./favicon.svg" width="36" height="36" alt="">HQRender.js <small>v1.1</small></a>
+      <nav aria-label="Scenes">
+        <button data-scene="speaker" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><circle cx="9" cy="12" r="4"/><path d="M16 10h2m-2 4h2"/></svg><span data-zh="音箱">Speaker</span></button>
+        <button data-scene="lens"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><path d="M9 12a3 3 0 0 1 3-3"/></svg><span data-zh="35mm 镜头">35mm Lens</span></button>
+        <button data-scene="orrery"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="12" ry="3" transform="rotate(-32 12 12)"/></svg><span data-zh="天球仪">Orrery</span></button>
+        <button data-scene="arcade"><svg viewBox="0 0 24 24"><path d="m4 10 2-5h12l2 5 2 2v6H2v-6l2-2Zm0 0h16M5 14h2m10 0h2M5 18v2m14-2v2"/></svg><span data-zh="夜间赛车">Arcade</span></button>
+        <button data-scene="local" data-zh="本地模型" hidden>Local</button>
+      </nav>
+      <div class="actions">
+        <input type="file" id="file" accept=".glb,.gltf,.obj,.sgl" hidden>
+        <input type="file" id="hdr" accept=".hdr" hidden>
+        <button id="open"><svg viewBox="0 0 24 24"><path d="M3 18V5h7l3 3h8v3M3 19l3-8h17l-3 8Z"/></svg><span data-zh="打开模型">Open Model</span></button>
+        <div class="export">
+          <button id="save" data-label="Export|导出"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span data-zh="导出">Export</span></button>
+          <select id="output" data-label="Export format|导出格式">
+            <option value="png" data-zh="4K 透明 PNG">4K transparent PNG</option>
+            <option value="square" data-zh="1:1 透明 PNG">1:1 transparent PNG</option>
+            <option value="jpeg">4K JPEG</option><option value="webp">4K WebP</option>
+            <option value="glb">GLB</option><option value="sgl">SGL</option>
+          </select>
+        </div>
+        <div class="links">
+          <a target="_blank" rel="noopener noreferrer" href="https://laoke.ai/">Laoke.ai ↗</a>
+          <button id="lang" data-zh="EN" data-label="Switch to Chinese|切换至英文">中</button>
+          <a target="_blank" rel="noopener noreferrer" id="github" aria-label="GitHub" href="https://github.com/KevinKE93/hqrender-js"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.66 22.6c.58.1.79-.25.79-.56v-2.15c-3.22.7-3.9-1.37-3.9-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.16.08 1.78 1.2 1.78 1.2 1.04 1.77 2.72 1.26 3.38.96.1-.75.4-1.26.74-1.55-2.57-.3-5.28-1.29-5.28-5.74 0-1.27.46-2.3 1.2-3.12-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.2 1.19a11.1 11.1 0 0 1 5.82 0c2.22-1.5 3.2-1.19 3.2-1.19.64 1.6.24 2.78.12 3.08.75.82 1.2 1.85 1.2 3.12 0 4.46-2.71 5.44-5.3 5.73.42.36.8 1.07.8 2.16v3.17c0 .31.2.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg></a>
+        </div>
+      </div>
+    </header>
+    <section class="preview">
+      <div class="stage">
+        <canvas tabindex="0" aria-describedby="hint"></canvas>
+        <div class="caption"><small id="category"></small><h1></h1><output id="paint-mode" hidden></output></div>
+        <div class="tools">
+          <button id="demo" aria-pressed="false" aria-keyshortcuts="Space">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4 20 12 6 20Z"/><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg>
+            <span>Auto Demo</span>
+          </button>
+          <button id="reset" data-label="Reset view|重置视角"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 2 8"/></svg></button>
+          <button id="clear" data-label="Transparent background|透明底"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path fill="currentColor" stroke="none" d="M3 3h6v6H3zm12 0h6v6h-6zM9 9h6v6H9zm-6 6h6v6H3zm12 0h6v6h-6z"/></svg></button>
+        </div>
+        <div id="hint"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg><span data-zh="拖动旋转 · 滚轮或双指缩放 · 直接拖入 GLB / OBJ 预览">Drag to orbit · Scroll to zoom · Drop GLB / OBJ to preview</span></div>
+        <label id="explode" class="timeline" hidden><span data-zh="拆解">Explode</span><input type="range" id="spread" min="0" max="100" step=".01" value="0"><output for="spread"></output></label>
+        <div id="drive" class="timeline" hidden><button id="play"></button><input type="range" id="seek" min="0" max="6" step=".01" value="0" data-label="Time|时间轴"><output for="seek"></output></div>
+      </div>
+      <div class="status">
+        <span id="pixels"></span><span><b id="triangles"></b> <span data-zh="三角面">tris</span></span><span id="samples"></span>
+        <small><svg viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5ZM8 11l3 3 5-5"/></svg><span data-zh="纯本地 WebGL 2 渲染 · 文件不离开设备">Local WebGL 2 · Files stay on your device</span></small>
+      </div>
+    </section>
+    <aside>
+      <section id="surface">
+        <h2><span data-zh="材质">Material</span><output id="finish"></output></h2>
+        <label hidden><span data-zh="材质槽">Slot</span><select id="slot"></select></label>
+        <div id="swatches"></div>
+        <button id="original" hidden data-zh="保留原材质">Keep original material</button>
+        <label hidden><span data-zh="球壳三角面">Shell triangles</span><select id="segments">
+          <option value="16">224</option><option value="64">3,968</option><option value="128" selected>16,128</option><option value="256">65,024</option><option value="512">261,120</option>
+        </select></label>
+        <div id="material-sliders"></div>
+      </section>
+      <section id="paint" hidden>
+        <label><span data-zh="车漆">Car paint</span><select id="look">
+          <option value="auto" data-zh="自动">Auto</option><option value="classic" data-zh="原版">Original</option>
+          <option value="fast" data-zh="增强反射">Reflective</option><option value="coated" data-zh="清漆投影">Clearcoat + shadows</option><option value="wet" data-zh="湿路倒影">Wet road</option>
+        </select></label>
+      </section>
+      <section>
+        <h2 data-zh="光照与环境">Lighting &amp; environment</h2>
+        <label><span data-zh="环境">Environment</span><select id="environment">
+          <option value="gallery">Gallery HDR</option><option value="dusk">Dusk HDR</option><option value="studio">Studio</option>
+          <option value="custom" hidden></option><option value="load" data-zh="导入本地 .hdr…">Open local .hdr…</option>
+        </select></label>
+        <label><span data-zh="光照模型">Shading</span><select id="shading">
+          <option value="cook-torrance">Cook–Torrance + GGX</option><option value="classic">Classic</option>
+        </select></label>
+        <label><span data-zh="色调映射">Tone mapping</span><select id="tone">
+          <option value="filmic">Filmic</option><option value="classic">Classic</option>
+        </select></label>
+        <div id="light-sliders"></div>
+      </section>
+      <section>
+        <label><span data-zh="渲染质量">Quality</span><select id="quality">
+          <option value="auto" data-zh="自动">Auto</option><option value="compact" data-zh="轻量">Compact</option>
+          <option value="balanced" data-zh="均衡">Balanced</option><option value="high" data-zh="高画质">High</option>
+        </select></label>
+        <details id="code"><summary data-zh="查看 SDK 代码">View SDK code</summary>
+          <pre id="snippet"></pre><button data-copy="snippet" data-zh="复制代码">Copy code</button>
+        </details>
+      </section>
+    </aside>
+  </div>
+  <div class="reader">
+    
+<section class="features">
+  <div><h3>22.1 kB gzip</h3><p data-zh="WebGL 2 核心零运行时依赖。按需引入模型加载和图片导出模块。">The WebGL 2 core has no runtime dependencies. Add model loading and image export as needed.</p></div>
+  <div><h3 data-zh="1.1.0 物理光照">1.1.0 physical lighting</h3><p data-zh="用 PBR 和清漆调出车漆反光，拆开镜头观察光线穿过前镜片两个界面时的折射。">Tune paint highlights with PBR and clearcoat. Explode the lens to see refraction through both surfaces of the front element.</p></div>
+  <div><h3 data-zh="4K 透明商品图">4K transparent PNG</h3><p data-zh="把模型拖进浏览器，调好光线和角度，直接导出透明底商品图。文件始终留在设备上。">Drop a model into your browser, set the light and angle, then export a cutout. Files stay on your device.</p></div>
+</section>
+<section id="reels" aria-labelledby="reels-title">
+  <h2 id="reels-title" data-zh="60fps 实渲演示">Live Render Reels</h2>
+  <div class="pair">
+    <article>
+      <video autoplay loop muted playsinline controls preload="metadata" width="1280" height="720"
+        aria-labelledby="lens-reel" poster="./assets/lens-poster.jpg" src="./assets/lens-showcase.mp4"></video>
+      <div><h3 id="lens-reel">35mm ƒ/1.8</h3><a href="#lens" data-zh="试拆镜头 →">Try the lens →</a></div>
+      <p data-zh="前镜片双界面折射与镜组拆解">Two-surface refraction and an exploded view of the lens.</p>
+    </article>
+    <article>
+      <video autoplay loop muted playsinline controls preload="metadata" width="1280" height="720"
+        aria-labelledby="watch-reel" poster="./assets/watch-poster.jpg" src="./assets/watch-showcase.mp4"></video>
+      <div><h3 id="watch-reel">WatchLab 5078R</h3><a target="_blank" rel="noopener noreferrer" href="https://watchlab.laoke.ai/" data-zh="体验腕表 ↗">Open WatchLab ↗</a></div>
+      <p data-zh="99 万个三角面，拆解 39 组腕表部件">A 991,155-triangle minute repeater in 39 groups.</p>
+    </article>
+  </div>
+</section>
+<section>
+  <h2 data-zh="同一台音箱，六种材质">One speaker, six finishes</h2>
+  <img src="./assets/finishes.png" loading="lazy" alt="Gold, brushed steel, ceramic, leather, glass and matte plastic speaker finishes">
+  <div class="pair">
+    <div>
+      <h3 data-zh="1.1.0 物理光照与折射">1.1.0 physical lighting &amp; optics</h3>
+      <small data-zh="RX 6900 XT · 4× MSAA · 每帧 GPU 耗时中位数（毫秒）">RX 6900 XT · 4× MSAA · Median GPU ms per frame</small>
+      <table><thead><tr><th data-zh="场景">Scene</th><th>HQRender.js 1.1.0</th><th>Three.js r188</th></tr></thead>
+        <tbody><tr><td data-zh="几何体（PBR）">Shapes (PBR)</td><td><b>0.328</b></td><td>0.350</td></tr>
+        <tr><td data-zh="35mm 镜头（折射 / 透射）">Lens (refraction / transmission)</td><td><b>0.422</b></td><td>0.587</td></tr>
+        <tr><td data-zh="33 辆移动赛车（直射光）">33 moving cars (direct)</td><td>0.791</td><td><b>0.510</b></td></tr></tbody>
+      </table>
+      <small data-zh="两款引擎光照与透射步骤不同，33 辆赛车场景 Three.js 手动实例化更快。">Rendering passes differ; manually instanced Three.js leads the 33-car race.</small>
+      <a target="_blank" rel="noopener noreferrer" href="https://github.com/KevinKE93/hqrender-js/blob/main/benchmarks/PBR.md" data-zh="1.1.0 物理光照实测方法 ↗">1.1.0 lighting methodology ↗</a>
+    </div>
+    <div>
+      <h3 data-zh="体积、启动与交互效率">Bundle, startup &amp; interaction</h3>
+      <small data-zh="同一 5.08 MB GLB 镜头 · RX 6900 XT · Edge 159 中位数">Same 5.08 MB GLB lens · RX 6900 XT · Edge 159 medians</small>
+      <table><thead><tr><th data-zh="测试项目">Workload</th><th>HQRender.js 1.1.0</th><th>Three.js r188</th></tr></thead>
+        <tbody><tr><td data-zh="查看器 JS（压缩 + gzip）">Viewer JS (min + gzip)</td><td><b>36.4 kB</b></td><td>164.2 kB</td></tr>
+        <tr><td data-zh="换背景 GPU 耗时">Backdrop change (GPU)</td><td><b>0.021 ms</b></td><td>0.104 ms</td></tr>
+        <tr><td data-zh="旋转主线程提交">Orbit main-thread submit</td><td><b>16.7 µs</b></td><td>54.2 µs</td></tr></tbody>
+      </table>
+      <small data-zh="渲染核心仅 22.1 kB gzip；换背景复用前景，完整同步旋转帧 Three.js 更快（0.171 vs 0.229 ms）。">Core is 22.1 kB gzip; backdrop edits reuse the foreground, while Three.js leads full synced orbit frames (0.171 vs 0.229 ms).</small>
+      <a target="_blank" rel="noopener noreferrer" href="https://github.com/KevinKE93/hqrender-js/blob/main/benchmarks/FRAMES.md" data-zh="完整帧耗时实测与源码 ↗">Frame measurements &amp; scripts ↗</a>
+    </div>
+  </div>
+</section>
+<section class="pair">
+  <div><h2 data-zh="三行代码打开模型">Three lines to a viewer</h2>
+    <pre id="install">npm install hqrender-js</pre><button data-copy="install" data-zh="复制安装命令">Copy install command</button>
+    <pre id="example">import { createViewer, viewerProfile } from 'hqrender-js/viewer';
+const viewer = createViewer(document.querySelector('canvas'), viewerProfile('auto'));
+await viewer.load('./product.glb');</pre>
+    <button data-copy="example" data-zh="复制示例">Copy example</button>
+  </div>
+  <div><h2 data-zh="用 AI 助手接入">Build with an AI assistant</h2>
+    <p>Claude Code / Codex / Cursor</p>
+    <pre id="prompt" data-zh="安装 hqrender-js@1，先读 node_modules/hqrender-js/llms.txt 或 https://hqrender.laoke.ai/llms.txt。在页面中添加支持拖放本地 GLB 的查看器，支持旋转、缩放和导出透明 PNG，组件卸载时释放资源。">Install hqrender-js@1 and read node_modules/hqrender-js/llms.txt or https://hqrender.laoke.ai/llms.txt. Add a local GLB drop zone with orbit, zoom and transparent PNG export, and dispose the viewer on unmount.</pre>
+    <button data-copy="prompt" data-zh="复制提示词">Copy prompt</button>
+    <a href="./llms.txt" data-zh="查看 SDK 速查表 ↗">Read the SDK reference ↗</a>
+  </div>
+</section>
+<section id="faq"><h2 data-zh="常见问题">Frequently asked questions</h2>
+  <details open><summary data-zh="支持哪些文件？">Which files can I open?</summary><p data-zh="支持 GLB、内嵌资源的 glTF、OBJ 和 SGL。模型带贴图时建议使用 GLB。拖入 2:1 的 Radiance HDR 全景图可更换环境光。">Open GLB, self-contained glTF, OBJ or SGL. Use GLB to keep textures with the model. Drop a 2:1 Radiance HDR panorama to change the lighting.</p></details>
+  <details><summary data-zh="模型会上传吗？">Where do my files go?</summary><p data-zh="浏览器在设备上读取文件，使用 WebGL 2 渲染。模型和 HDR 环境图都不会上传。">Your browser reads and renders files on your device using WebGL 2. Models and HDR images are never uploaded.</p></details>
+  <details><summary data-zh="与 Three.js 有什么区别？">How does HQRender.js compare with Three.js?</summary><p data-zh="HQRender.js 侧重商品展示、材质调节和静帧导出。Three.js 提供更丰富的场景图、动画系统和扩展生态。可以按项目需要选择。">HQRender.js focuses on product views, materials and stills. Three.js has a wider scene graph, animation system and ecosystem. Choose based on the scene you need.</p></details>
+  <details><summary data-zh="如何用 AI 编程助手接入？">How do I use an AI coding assistant?</summary><p data-zh="安装 hqrender-js 后，让 Claude Code、Codex 或 Cursor 先读 node_modules/hqrender-js/llms.txt，再实现模型查看器。">Install hqrender-js and ask Claude Code, Codex or Cursor to read node_modules/hqrender-js/llms.txt before implementing the viewer.</p></details>
+  <details><summary data-zh="开源协议允许商用吗？">Can I use it commercially?</summary><p data-zh="HQRender.js 采用 MIT 协议，可商用。分发软件副本或重要部分时，请保留版权和许可声明。">HQRender.js is MIT licensed. Keep the copyright and license notice when distributing copies or substantial portions of the software.</p></details>
+</section>
+  </div>
+</main>
+<footer class="ecosystem">
+  <div><h3 data-zh="在线演示">Live demos</h3>
+    <a href="./" data-zh="统一工作台">Rendering studio</a>
+    <a href="./integrations.html" data-zh="场景集成演示">Integration examples</a>
+    <a href="./studio.html" data-zh="离线单文件工作台">Offline studio</a>
+  </div>
+  <div><h3 data-zh="开源与开发">Open source</h3>
+    <a target="_blank" rel="noopener noreferrer" href="https://github.com/KevinKE93/hqrender-js" data-zh="GitHub">GitHub</a>
+    <a target="_blank" rel="noopener noreferrer" href="https://www.npmjs.com/package/hqrender-js" data-zh="npm">npm</a>
+    <a target="_blank" rel="noopener noreferrer" href="https://kevinke93.github.io/hqrender-js/" data-zh="GitHub Pages 镜像">GitHub Pages mirror</a>
+    <a href="./llms.txt" data-zh="AI 速查表">AI reference</a>
+  </div>
+  <div><h3 data-zh="展示案例">Showcase</h3>
+    <a target="_blank" rel="noopener noreferrer" href="https://watchlab.laoke.ai/" data-zh="WatchLab · 5078R 三问腕表">WatchLab · 5078R</a>
+    <a target="_blank" rel="noopener noreferrer" href="https://laoke.ai/projects/overdrive/" data-zh="肾上腺素·狂飙">Overdrive</a>
+  </div>
+  <div><h3 data-zh="开发者与博客">Developers & blog</h3>
+    <a target="_blank" rel="noopener noreferrer" href="https://laoke.ai/" data-zh="Laoke.ai（唠嗑 AI）">Laoke.ai</a>
+    <a target="_blank" rel="noopener noreferrer" href="https://laoke.ai/projects/" data-zh="项目作品集">Projects</a>
+    <a target="_blank" rel="noopener noreferrer" href="https://laoke.ai/articles/" data-zh="技术文章">Technical articles</a>
+    <a target="_blank" rel="noopener noreferrer" href="https://x.com/keji_laoke_ai" data-zh="X · @keji_laoke_ai">X · @keji_laoke_ai</a>
+    <a target="_blank" rel="noopener noreferrer" href="https://github.com/7heaven" data-zh="协作者 7heaven">Contributor · 7heaven</a>
+  </div>
+</footer>
+<div id="drop" data-zh="松开即可本地渲染 · 模型不上传服务器" hidden>Drop to render locally · No uploads</div>
+<div id="notice" role="status" hidden></div>
+<script type="module" src="./assets/site.js"></script>
+</body>
+</html>

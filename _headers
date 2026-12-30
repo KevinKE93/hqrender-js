@@ -1,0 +1,5 @@
+/*
+  Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; img-src 'self' data: blob:; media-src 'self'; worker-src 'self' blob:; connect-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-fybNCffGjbF3zM6cjw5DlNHcu/6DyhFuv1yxH5wpLV0=' 'sha256-gpVogEf562YRDZpKOZ9BTIAl2gzjyr9+IoItrODUf/w='
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Content-Type-Options: nosniff
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

@@ -1,0 +1,46 @@
+# HQRender.js 1.x
+
+> Lightweight WebGL 2 renderer and interactive 3D model viewer for JavaScript and TypeScript. Zero runtime dependencies, 22.1 kB gzip core, MIT licensed. Install with `npm install hqrender-js@1`.
+
+- Live studio (drop local GLB/glTF/OBJ/SGL, export 4K transparent PNG): https://hqrender.laoke.ai/
+- GitHub Pages mirror: https://kevinke93.github.io/hqrender-js/
+- Source repository: https://github.com/KevinKE93/hqrender-js
+- npm package: https://www.npmjs.com/package/hqrender-js
+- Showcase (Patek Philippe 5078R): https://watchlab.laoke.ai/
+- Developer blog (Kevin Ke / Laoke.ai): https://laoke.ai/
+
+## Mount a viewer
+
+Use a browser component after DOM mount. Give the canvas an explicit CSS size such as width 100% and height 420px. Use one viewer per canvas. The viewer handles resize, drag, pinch, wheel and redraws. Render a fallback if WebGL 2 is unavailable.
+
+```js
+import { createViewer, viewerProfile } from 'hqrender-js/viewer';
+
+const view = createViewer(canvas, viewerProfile('auto'));
+const model = await view.load(source);
+```
+
+- Supply a real static GLB URL or a File from a local file input or drag-and-drop event as source. Pass the File directly. Keep local files on the device.
+- Catch load errors, surface model.warnings and enable export only after load succeeds. Ignore AbortError from a superseded load.
+- For a PNG button, await view.capture({ width: 1600, background: 'transparent' }). Download the returned Blob via an object URL and revoke it after use.
+- Call view.dispose() on unmount, including during loading. Register cleanup before awaiting the model in a UI framework.
+- Run the project build. In a WebGL 2 browser verify a visible model, orbit, zoom and an exported PNG with visible pixels. Report untested steps.
+
+## Configure
+
+- Profiles are auto, compact, balanced and high. Override individual options with { ...viewerProfile('auto'), maxPixels: 1200000 }.
+- In hqrender-js 1.1.0 and later, create the viewer or studio with { shading: 'cook-torrance', ibl: 'ggx' } for physical highlights and prefiltered HDR. Both default to 'classic'. Keep both unset when targeting 1.0.x.
+- For paint use view.setMaterial('paint', { clearcoat: 0.65, clearcoatRoughness: 0.17 }) with Cook-Torrance. Use view.setLighting({ toneMapping: 'filmic', reflectionCompression: 0.2 }) for bright highlights. Compression requires a GGX panorama.
+- Use view.setLighting({ ambient: 0.9, diffuse: 1.1, specular: 0.7, reflection: 1.2 }) for the scene.
+- Import materialPreset from 'hqrender-js'. Use view.setMaterial(id, materialPreset('brushedSteel', { roughness: 0.28 })) with a real material ID such as model.scene.parts[0].material. All parts sharing that ID change.
+- For an existing game loop import createStudio from 'hqrender-js'. Use public package entry points only. Glass uses alpha blending by default. For a plano-convex front lens with local +Z facing out, set refraction on the glass material with the local backZ coordinate and ior. Model import is static.
+
+## Reference
+
+- [Physical lighting, clearcoat, reflections and lens controls](https://github.com/KevinKE93/hqrender-js/blob/main/docs/PBR.md)
+- [Viewer, React and plain HTML](https://github.com/KevinKE93/hqrender-js/blob/main/docs/VIEWER.md)
+- [Materials](https://github.com/KevinKE93/hqrender-js/blob/main/docs/MATERIALS.md)
+- [Inputs and limits](https://github.com/KevinKE93/hqrender-js/blob/main/docs/IO.md)
+- [Image and GLB export](https://github.com/KevinKE93/hqrender-js/blob/main/docs/OUTPUT.md)
+- [Game loop and integrations](https://github.com/KevinKE93/hqrender-js/blob/main/docs/RECIPES.md)
+- [Public API and compatibility](https://github.com/KevinKE93/hqrender-js/blob/main/docs/COMPATIBILITY.md)
